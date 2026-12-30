@@ -1,0 +1,73 @@
+# App 的檢查：跑測試，並在 GitHub 的 Mac 上實際編譯，用 iPhone 模擬器打開拍照。
+# 不會上架，也不會動到網頁版（網頁版只在推到 main 時由 deploy.yml 部署）。
+name: 檢查 App
+
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['app/**', 'src/core/**', '.github/workflows/app-ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: app
+
+env:
+  EXPO_NO_TELEMETRY: 1
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - name: 選最新的 Xcode 26
+        run: |
+          ls /Applications | grep Xcode
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1)"
+          xcodebuild -version
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: app/ios
+      - name: 編譯
+        working-directory: app/ios
+        run: |
+          set -o pipefail
+          xcodebuild -workspace app.xcworkspace -scheme app -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 \
+            || { grep -E 'error:|error ' build.log | head -40; tail -40 build.log; exit 1; }
+          tail -3 build.log
+      - name: 在模擬器打開並拍照
+        run: ../.github/scripts/app-screenshots.sh ios/build/Build/Products/Release-iphonesimulator/app.app shots
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots
+          path: app/shots

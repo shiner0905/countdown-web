@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } fro
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatDate, groupCountdowns, type CountdownEvent } from './src/core';
+import { AdBanner, MonetizationProvider, RemoveAdsSection } from './src/monetization';
 import { CalendarPage, EmptyPage } from './src/ui/CalendarPage';
 import { CountdownRow } from './src/ui/CountdownRow';
 import { EventForm } from './src/ui/EventForm';
@@ -14,7 +15,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StatusBar style="light" />
-      <Home />
+      <MonetizationProvider>
+        <Home />
+      </MonetizationProvider>
     </SafeAreaProvider>
   );
 }
@@ -98,12 +101,16 @@ function Home() {
           </>
         }
         ListFooterComponent={
-          events.length < 2 ? (
-            <Text style={[styles.note, { color: theme.soft }]}>倒數日只存在這支手機，不會上傳。</Text>
-          ) : undefined
+          <>
+            {events.length < 2 && (
+              <Text style={[styles.note, { color: theme.soft }]}>倒數日只存在這支手機，不會上傳。</Text>
+            )}
+            <RemoveAdsSection />
+          </>
         }
       />
-      {/* 之後要放底部廣告橫幅，就放在這裡。清單會自己縮短，不會被蓋住。 */}
+      {/* 橫幅出現時清單會自己縮短，不會被蓋住 */}
+      <AdBanner />
 
       {editing && (
         <EventForm
