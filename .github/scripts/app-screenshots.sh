@@ -32,3 +32,12 @@ PY
 shoot list
 xcrun simctl ui "$device" appearance dark
 shoot dark
+
+# 縮小後也印在紀錄裡，不用下載檔案就看得到
+for image in "$out"/*.png; do
+  small="${image%.png}.jpg"
+  sips -s format jpeg -s formatOptions 60 --resampleWidth 440 "$image" --out "$small" > /dev/null
+  echo "=== $(basename "$small")"
+  base64 -b 200 -i "$small"
+  echo "=== end"
+done

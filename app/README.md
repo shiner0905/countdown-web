@@ -2,6 +2,8 @@
 
 網頁版的 React Native 版本，用 [Expo](https://docs.expo.dev) SDK 58。目前只做 iPhone。
 
+有底部廣告橫幅和一次買斷去廣告，做法、打包和上架步驟見 [docs/廣告與上架.md](../docs/廣告與上架.md)。Expo Go 裡看不到這兩樣，其他功能都在。
+
 ## 在 iPhone 上試
 
 需要 Node.js 22.13 以上（`node -v` 可以看版本），硬碟大約留 1 GB。不用 Xcode。
@@ -50,4 +52,8 @@ npm run typecheck  # 檢查型別
 
 `tests/app.test.tsx` 在電腦上模擬操作：新增、修改、刪除、存檔、讀檔失敗、過午夜、從背景回來。日期計算的測試在網頁版的 `tests/`。
 
-還沒在真的 iPhone 上驗證的：實際畫面、日期選擇器、鍵盤、往下滑關閉表單。
+`tests/monetization.test.tsx` 用假的 Google 和 Apple 回應測廣告和購買，`tests/expoGo.test.tsx` 確認 Expo Go 裡不會載入它們。
+
+推到 main 以外的分支時，GitHub 會跑測試，並在 iPhone 模擬器上實際打開 App 拍照（`.github/workflows/app-ios.yml`）。
+
+第一版在 iPhone 的 Expo Go 上試過新增和倒數。還沒試過的：真的購買和恢復購買、有廣告的版本裝在 iPhone 上。

@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 1. 網頁 | React + TypeScript，用 Vite 開發和打包 | 完成 |
 | 2. PWA | 同一個網頁，加上 manifest 和 service worker，可以裝到主畫面、離線使用 | 完成，已在 iPhone 測過離線：<https://shiner0905.github.io/countdown-web/> |
-| 3. App | React Native，用 Expo | 第一版在 [app/](app/README.md)，等在 iPhone 實測 |
+| 3. App | React Native，用 Expo | 在 [app/](app/README.md)，第一版已在 iPhone 的 Expo Go 試過 |
 
 ## 在 Mac 上跑起來
 
