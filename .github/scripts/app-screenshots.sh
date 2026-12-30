@@ -8,12 +8,27 @@ xcrun simctl boot "$device"
 xcrun simctl bootstatus "$device" -b > /dev/null
 xcrun simctl install "$device" "$app"
 
+# 縮小後也印在紀錄裡，不用下載檔案就看得到。中途失敗也會印。
+print_images() {
+  for image in "$out"/*.png; do
+    [[ -e $image ]] || continue
+    small="${image%.png}.jpg"
+    sips -s format jpeg -s formatOptions 60 --resampleWidth 440 "$image" --out "$small" > /dev/null
+    echo "=== $(basename "$small")"
+    base64 -b 200 -i "$small"
+    echo "=== end"
+  done
+}
+trap print_images EXIT
+
 shoot() {
   xcrun simctl launch "$device" $id
   sleep "${2:-25}" # 等測試廣告載入
   xcrun simctl io "$device" screenshot "$out/$1.png"
   # 還在執行才算過，一打開就當掉的話這裡會失敗
-  xcrun simctl spawn "$device" launchctl list | grep -q "$id" || { echo "$1：App 沒有在執行"; exit 1; }
+  # （先存進變數再找，直接接 grep -q 會讓前面的指令被中斷，誤判成失敗）
+  running=$(xcrun simctl spawn "$device" launchctl list)
+  [[ $running == *"$id"* ]] || { echo "$1：App 沒有在執行"; exit 1; }
   xcrun simctl terminate "$device" $id
 }
 
@@ -32,12 +47,3 @@ PY
 shoot list
 xcrun simctl ui "$device" appearance dark
 shoot dark
-
-# 縮小後也印在紀錄裡，不用下載檔案就看得到
-for image in "$out"/*.png; do
-  small="${image%.png}.jpg"
-  sips -s format jpeg -s formatOptions 60 --resampleWidth 440 "$image" --out "$small" > /dev/null
-  echo "=== $(basename "$small")"
-  base64 -b 200 -i "$small"
-  echo "=== end"
-done
