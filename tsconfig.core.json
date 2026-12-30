@@ -1,0 +1,15 @@
+{
+  // 專門檢查 src/core：lib 故意不放 DOM，types 也清空。
+  // 核心只要用到 window、document、localStorage，這裡就會報錯，
+  // 所以它能原封不動搬到 React Native。
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "types": [],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true
+  },
+  "include": ["src/core"]
+}

@@ -1,0 +1,438 @@
+/* 靈感是撕頁日曆：紅色牆面、一張白色日曆紙、很大的數字 */
+
+:root {
+  color-scheme: light dark;
+  --wall: #c8201c;
+  --wall-ink: #ffffff;
+  --bg: #ffffff;
+  --ink: #1b1716;
+  --soft: #6a6260;
+  --line: #e7e1df;
+  --accent: #c8201c;
+  --field: #f6f3f2;
+  /* 日曆紙在深色模式也是白的，像真的紙 */
+  --paper: #ffffff;
+  --paper-ink: #1b1716;
+  --paper-soft: #6a6260;
+  --paper-accent: #c8201c;
+  --numbers: 'Avenir Next Condensed', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --wall: #7f1512;
+    --bg: #171312;
+    --ink: #f5efed;
+    --soft: #b3a9a6;
+    --line: #37302e;
+    --accent: #ff8076;
+    --field: #241e1d;
+    --paper: #f7f2f0;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+/* ── 紅色牆面 ── */
+
+/* env(safe-area-inset-*) 是瀏海和底部橫條的空間，加到主畫面後才用得到 */
+.wall {
+  background: var(--wall);
+  color: var(--wall-ink);
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 44px;
+}
+
+.wall :focus-visible {
+  outline-color: var(--wall-ink);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+h1 {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.bar p {
+  font-size: 15px;
+}
+
+.add {
+  flex: none;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--wall-ink);
+  color: #a81814;
+  font-weight: 600;
+}
+
+/* ── 日曆紙 ── */
+
+.page {
+  --page-width: min(360px, 100vw - 40px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--page-width);
+  margin: 28px auto 0;
+  padding: 22px 20px 20px;
+  border: 0;
+  border-top: 14px solid #2a2322; /* 上面的裝訂條 */
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  text-align: center;
+  /* 下面還疊著幾張紙 */
+  box-shadow:
+    0 5px 0 -1px #e4dad7,
+    0 10px 0 -2px #cdbfbb,
+    0 18px 24px rgb(60 0 0 / 0.3);
+}
+
+.page-title {
+  max-width: 100%;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.page-count {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.page-count strong {
+  /* 位數多就縮小，五位數也放得進日曆紙 */
+  font: 800 min(168px, (var(--page-width) - 140px) / (var(--digits) * 0.56)) / 1.15 var(--numbers);
+  color: var(--paper-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.page-count small {
+  flex: none;
+  white-space: nowrap;
+  font-size: 18px;
+}
+
+.page-today {
+  padding: 34px 0;
+  color: var(--paper-accent);
+  font-size: 52px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.page-date {
+  color: var(--paper-soft);
+  font-size: 15px;
+}
+
+.page-empty {
+  gap: 8px;
+  padding-block: 64px;
+}
+
+.page-empty .page-title {
+  font-size: 30px;
+}
+
+/* ── 清單 ── */
+
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 28px 20px calc(40px + env(safe-area-inset-bottom, 0px));
+}
+
+section + section {
+  margin-top: 32px;
+}
+
+main h2 {
+  font-size: 20px;
+}
+
+.list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+}
+
+.row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.row-title {
+  font-size: 17px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.row-date {
+  color: var(--soft);
+  font-size: 14px;
+}
+
+.row-count {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 5px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.row-count strong {
+  font: 700 34px/1 var(--numbers);
+  font-variant-numeric: tabular-nums;
+}
+
+.row-count small {
+  white-space: nowrap;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.row-past .row-count {
+  color: var(--soft);
+}
+
+.note {
+  margin-top: 20px;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+main > .note:first-child {
+  margin-top: 0;
+}
+
+.warning {
+  margin-bottom: 24px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--accent);
+}
+
+/* ── 新增和修改的表單，手機上從底部出現 ── */
+
+dialog {
+  width: 100%;
+  max-width: 480px;
+  max-height: 100%;
+  margin: auto auto 0;
+  padding: 24px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  border-radius: 18px 18px 0 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: rgb(20 6 5 / 0.55);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+}
+
+form h2 {
+  margin-bottom: 18px;
+  font-size: 22px;
+  outline: none; /* 只是打開表單時的落點，不是可以按的東西 */
+}
+
+form label {
+  font-weight: 600;
+}
+
+form input:not([type='checkbox']) {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 6px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+  font-size: 16px; /* 小於 16px，iPhone 點進去會自動放大畫面 */
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+form input[type='date']::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+form input[aria-invalid='true'] {
+  border-color: var(--accent);
+}
+
+.hint,
+.error {
+  min-height: 24px;
+  margin: 4px 0 12px;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.error {
+  color: var(--accent);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 400;
+}
+
+.check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--wall);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--field);
+  font-weight: 600;
+}
+
+.button-main {
+  background: var(--wall);
+  color: var(--wall-ink);
+}
+
+.button-delete {
+  margin-top: 12px;
+  background: none;
+  color: var(--accent);
+}
+
+/* ── PWA 提示 ── */
+
+.toast {
+  position: fixed;
+  inset: auto 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 8px 8px 8px 16px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 15px;
+}
+
+.toast span {
+  flex: 1;
+}
+
+.toast button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  font-weight: 600;
+}
+
+/* ── 平板和電腦：左邊日曆，右邊清單 ── */
+
+@media (min-width: 820px) {
+  .app {
+    display: grid;
+    grid-template-columns: 440px 1fr;
+    min-height: 100vh;
+  }
+
+  .wall {
+    padding-inline: 40px;
+  }
+
+  main {
+    width: 100%;
+    padding: 36px 40px;
+  }
+
+  dialog {
+    margin: auto;
+    border-radius: 18px;
+  }
+}
