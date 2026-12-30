@@ -7,8 +7,8 @@
 | 階段 | 內容 | 狀態 |
 | --- | --- | --- |
 | 1. 網頁 | React + TypeScript，用 Vite 開發和打包 | 完成 |
-| 2. PWA | 同一個網頁，加上 manifest 和 service worker，可以裝到主畫面、離線使用 | 設定完成，等放上 https 網址後在 iPhone 實測 |
-| 3. App | React Native 或 Flutter | 還沒開始，見 [docs/做成App.md](docs/做成App.md) |
+| 2. PWA | 同一個網頁，加上 manifest 和 service worker，可以裝到主畫面、離線使用 | 完成，已在 iPhone 測過離線：<https://shiner0905.github.io/countdown-web/> |
+| 3. App | React Native，用 Expo | 第一版在 [app/](app/README.md)，等在 iPhone 實測 |
 
 ## 在 Mac 上跑起來
 
@@ -65,6 +65,7 @@ src/
 tests/          測試
 public/         圖示
 vite.config.ts  打包和 PWA 設定
+app/            React Native 版，共用上面的 src/core
 ```
 
 最重要的是 `core/` 和其他部分分開。做 App 時換掉 `ui/` 和 `platform/`，`core/` 可以留著。
@@ -119,6 +120,6 @@ iPhone 要裝 PWA，需要一個 https 網址。
 - `tests/events.test.ts`：排序、檢查輸入、存檔格式。
 - `tests/app.test.tsx`：在模擬的瀏覽器裡操作畫面，包括重新整理後資料還在、開著過午夜、存檔失敗。
 
-還沒在真的瀏覽器和 iPhone 上驗證的：實際畫面、加入主畫面、手機上的離線使用。
+上線後在真的瀏覽器試過新增和重新打開，也在 iPhone 上試過離線使用。
 
 `npm audit` 會列出 4 個中等風險，都來自打包 PWA 時用的 workbox-build，不會進到網頁裡。它建議的 `npm audit fix --force` 會把 vite-plugin-pwa 降版，先不要執行。

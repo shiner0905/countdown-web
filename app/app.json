@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "倒數日",
+    "slug": "countdown-app",
+    "version": "0.1.0",
+    "platforms": ["ios"],
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#c8201c",
+    "ios": { "supportsTablet": false }
+  }
+}

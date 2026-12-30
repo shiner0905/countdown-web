@@ -1,6 +1,8 @@
 # 第三階段：做成 App
 
-建議用 **React Native，搭配 Expo**。你還沒決定，這份是比較和步驟。
+**已經選了 React Native，搭配 Expo。** 第一版在 [app/](../app/README.md)。下面是當初的比較，Flutter 的步驟留著對照。
+
+實際做的時候，步驟 2 沒有複製 `src/core`，而是讓 App 直接讀同一份。
 
 ## 哪些能沿用
 
