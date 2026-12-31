@@ -119,12 +119,27 @@ final class Screens: XCTestCase {
   /// 不允許通知時，開關會彈回去並說明怎麼打開
   func testNoticeDenied() {
     turnOnNotice(answer: "Don")
+    checkDeniedExplained()
+    app.swipeUp()
+    shoot("denied")
+  }
+
+  /// 已經拒絕過，系統不會再問，每次按開關都還是要出現說明
+  func testNoticeDeniedAgain() {
+    for _ in 1...5 {
+      app.terminate()
+      app.launch()
+      XCTAssert(app.staticTexts["倒數日"].waitForExistence(timeout: 30))
+      turnOnNotice(answer: "Don")
+      checkDeniedExplained()
+    }
+  }
+
+  func checkDeniedExplained() {
     let explained = app.buttons["打開設定"].waitForExistence(timeout: 15)
     if !explained { shoot("denied-missing") }
     XCTAssert(explained, "沒有說明怎麼打開通知")
     XCTAssertEqual(app.switches["每晚 12 點通知"].firstMatch.value as? String, "0")
-    app.swipeUp()
-    shoot("denied")
   }
 
   /// 執行前時鐘已經調到半夜 12 點前幾分鐘：回到桌面，等通知真的出現

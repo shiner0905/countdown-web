@@ -1,6 +1,6 @@
 #!/bin/bash
 # 在 iPhone 模擬器打開 App，自動操作一遍（app/uitest/Screens.swift）並拍照。
-# 用法：app-screenshots.sh <App 路徑> <輸出資料夾> <light|dark|sizes|midnight>
+# 用法：app-screenshots.sh <App 路徑> <輸出資料夾> <light|dark|sizes|denied|midnight>
 set -euo pipefail
 mkdir -p "$2"
 app=$(cd "$1" && pwd) out=$(cd "$2" && pwd)
@@ -28,7 +28,7 @@ run() {
     -project "$uitest/build/Screens.xcodeproj" -scheme Screens \
     -destination "id=$1" -derivedDataPath "$uitest/build/data" \
     -only-testing:"Screens/Screens/$2" > "$out/log.txt" 2>&1 \
-    || { grep '通知檢查' "$out/log.txt" || true; grep -E 'error|failed|XCTAssert' "$out/log.txt" | head -30 || true; tail -30 "$out/log.txt"; return 1; }
+    || { grep '通知檢查' "$out/log.txt" || true; grep -E 'error|failed|XCTAssert' "$out/log.txt" | head -30 || true; tail -60 "$out/log.txt"; return 1; }
   grep '通知檢查' "$out/log.txt" || true
   echo "$2 ${3:-} 通過"
 }
@@ -89,10 +89,21 @@ case $3 in
     boot "$small"
     seed "$small" "$many"
     twice "$small" testHome small
-    twice "$small" testNoticeDenied
     xcrun simctl ui "$small" content_size accessibility-medium
     seed "$small" "$list"
     twice "$small" testHome small-bigtext
+    ;;
+  denied) # 不允許通知：重裝三次從頭拒絕，再重開五次。偶爾才出現的問題要重複才抓得到，所以不重試
+    small=$(create iPhone-SE-3rd-generation)
+    boot "$small"
+    run "$small" testHome warmup || true
+    for _ in 1 2 3; do
+      xcrun simctl uninstall "$small" $id
+      xcrun simctl install "$small" "$app"
+      seed "$small" "$many"
+      run "$small" testNoticeDenied
+    done
+    run "$small" testNoticeDeniedAgain
     ;;
   midnight)
     # 每晚通知要等到半夜才看得到，所以把這台 Mac 換到正好是晚上 11 點多的時區，

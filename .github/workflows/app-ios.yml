@@ -85,7 +85,7 @@ jobs:
           name: app
           path: app/app.tgz
 
-  # 四台 Mac 同時跑，比較快
+  # 五台 Mac 同時跑，比較快
   simulator:
     needs: build
     runs-on: macos-26
@@ -93,7 +93,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [light, dark, sizes, midnight]
+        part: [light, dark, sizes, denied, midnight]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
