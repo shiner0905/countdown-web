@@ -19,12 +19,18 @@ export function useMidnightNotice({ ready, events, settings, today, setEnabled }
   // 想打開，但 iPhone 的通知是關著的
   const [blocked, setBlocked] = useState(false);
 
+  // 剛才按了打開，但還沒被允許。用 ref 記，系統詢問視窗關掉的那一刻也讀得到最新的值
+  const waiting = useRef(false);
+
   const refresh = async () => {
-    const wanted = enabled || blocked;
+    const wanted = enabled || waiting.current;
     const allowed = wanted && (await canNotify());
-    setBlocked(wanted && !allowed);
-    // 到系統設定打開通知再回來，就接著完成剛才想做的事
-    if (allowed && !enabled) setEnabled(true);
+    if (wanted) setBlocked(!allowed);
+    if (allowed && !enabled && waiting.current) {
+      // 到系統設定打開通知再回來，就接著完成剛才想做的事
+      waiting.current = false;
+      setEnabled(true);
+    }
     await syncNotices(allowed ? planNotices(events, mutedIds, today) : []);
   };
   const latest = useRef(refresh);
@@ -48,8 +54,10 @@ export function useMidnightNotice({ ready, events, settings, today, setEnabled }
     on: enabled && !blocked,
     blocked,
     toggle: async (next: boolean) => {
+      waiting.current = next;
       const allowed = next && (await askToNotify());
-      setBlocked(next && !allowed);
+      waiting.current = next && !allowed;
+      setBlocked(waiting.current);
       setEnabled(allowed);
     },
   };

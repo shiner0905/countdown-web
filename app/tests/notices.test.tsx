@@ -172,6 +172,21 @@ describe('總開關', () => {
   });
 });
 
+test('詢問視窗關掉時 App 剛好回到前景，拒絕的說明也不會被蓋掉', async () => {
+  const listen = jest.spyOn(AppState, 'addEventListener');
+  listen.mockClear();
+  mock(Notifications.getPermissionsAsync).mockResolvedValue({ granted: false });
+  mock(Notifications.requestPermissionsAsync).mockResolvedValue({ granted: false });
+  await open([trip]);
+  const notice = screen.getByLabelText('每晚 12 點通知');
+  await act(async () => {
+    notice.props.onChange({ nativeEvent: { value: true } });
+    for (let i = 0; i < 10; i += 1) await Promise.resolve(); // 已經收到拒絕，畫面還沒重畫
+    for (const [type, listener] of listen.mock.calls) if (type === 'change') listener('active');
+  });
+  expect(screen.getByText(/請到「設定」打開/)).toBeTruthy();
+});
+
 describe('置頂', () => {
   test('置頂的放在大卡片，其他照日期排，跟通知無關', async () => {
     await open([trip, party]);
