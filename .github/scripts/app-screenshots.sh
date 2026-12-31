@@ -1,6 +1,6 @@
 #!/bin/bash
-# 在 iPhone 模擬器打開 App，自動操作一遍（app/uitest/Screens.swift），淺色和深色都拍照。
-# 用法：app-screenshots.sh <App 路徑> <輸出資料夾> <main|sizes|midnight>
+# 在 iPhone 模擬器打開 App，自動操作一遍（app/uitest/Screens.swift）並拍照。
+# 用法：app-screenshots.sh <App 路徑> <輸出資料夾> <light|dark|sizes|midnight>
 set -euo pipefail
 mkdir -p "$2"
 app=$(cd "$1" && pwd) out=$(cd "$2" && pwd)
@@ -24,21 +24,12 @@ ruby "$uitest/make-project.rb"
 
 # 用一支模擬器跑一個測試。用法：run <模擬器> <測試> [圖檔名稱]
 run() {
-  # 測試要換淺色或深色時會留下 appearance 這個檔案，換好就刪掉
-  while true; do
-    if [[ -s "$out/appearance" ]]; then
-      xcrun simctl ui "$1" appearance "$(cat "$out/appearance")" && rm -f "$out/appearance"
-    fi
-    sleep 0.2
-  done &
-  local watcher=$!
-  TEST_RUNNER_SHOTS="$out" TEST_RUNNER_NAME="${3:-}" xcodebuild test \
+  TEST_RUNNER_SHOTS="$out" TEST_RUNNER_NAME="${3:-}" TEST_RUNNER_MODE="$mode" xcodebuild test \
     -project "$uitest/build/Screens.xcodeproj" -scheme Screens \
     -destination "id=$1" -derivedDataPath "$uitest/build/data" \
     -only-testing:"Screens/Screens/$2" > "$out/log.txt" 2>&1 \
-    || { grep -E 'error|failed|XCTAssert' "$out/log.txt" | head -30; tail -30 "$out/log.txt"; kill $watcher; exit 1; }
-  kill $watcher
-  grep '通知內容' "$out/log.txt" || true
+    || { grep '通知檢查' "$out/log.txt"; grep -E 'error|failed|XCTAssert' "$out/log.txt" | head -30; tail -30 "$out/log.txt"; exit 1; }
+  grep '通知檢查' "$out/log.txt" || true
   echo "$2 ${3:-} 通過"
 }
 
@@ -70,10 +61,13 @@ many='[["孩子滿三十歲的那一天要一起吃飯",10775,false]]'
 
 create() { xcrun simctl create "$1" "com.apple.CoreSimulator.SimDeviceType.$1"; }
 
+mode=light
 case $3 in
-  main) # 最寬的 iPhone（440pt）：完整操作一遍，淺色和深色都拍
+  light | dark) # 最寬的 iPhone（440pt）：用淺色或深色完整操作一遍
+    mode=$3
     large=$(xcrun simctl list devices available | grep 'Pro Max' | tail -1 | grep -oE '[0-9A-F-]{36}')
     boot "$large"
+    xcrun simctl ui "$large" appearance "$mode"
     run "$large" testAddEditDelete
     seed "$large" "$list"
     run "$large" testHome list
@@ -110,6 +104,9 @@ case $3 in
     boot "$medium"
     seed "$medium" "$list"
     sudo date "$(date +%m%d)2357$(date +%Y).00"
+    echo "Mac：$(date)　模擬器：$(xcrun simctl spawn "$medium" date)"
+    # 不管結果如何，都看一下模擬器裡實際排了幾則
+    trap 'print_images; grep -rao "midnight-20[0-9-]*" "$HOME/Library/Developer/CoreSimulator/Devices/$medium/data/Library/UserNotifications" 2> /dev/null | sed "s/.*midnight-/排程 /" | sort -u | sed -n "1,3p;\$p" || true' EXIT
     run "$medium" testMidnight
     ;;
 esac

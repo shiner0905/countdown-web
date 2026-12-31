@@ -108,7 +108,8 @@ function Home() {
               <TearOffCard
                 countdown={main}
                 pinned={main === pinned}
-                onEdit={() => setEditing(main.event)} />
+                onEdit={() => setEditing(main.event)}
+              />
             ) : (
               <EmptyCard onAdd={() => setEditing('new')} />
             )}

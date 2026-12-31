@@ -43,21 +43,33 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+      # App 本身沒變時（例如只改測試腳本）直接用上次編好的
+      - id: cache
+        uses: actions/cache@v5
+        with:
+          path: app/app.tgz
+          key: app-${{ hashFiles('app/App.tsx', 'app/index.ts', 'app/app.json', 'app/package-lock.json', 'app/assets/**', 'app/src/**', 'src/core/**') }}
       - uses: actions/setup-node@v7
+        if: steps.cache.outputs.cache-hit != 'true'
         with:
           node-version: 24
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
+        if: steps.cache.outputs.cache-hit != 'true'
       - name: 選最新的 Xcode 26
+        if: steps.cache.outputs.cache-hit != 'true'
         run: |
           ls /Applications | grep Xcode
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1)"
           xcodebuild -version
       - run: npx expo prebuild --platform ios --no-install
+        if: steps.cache.outputs.cache-hit != 'true'
       - run: pod install
+        if: steps.cache.outputs.cache-hit != 'true'
         working-directory: app/ios
       - name: 編譯
+        if: steps.cache.outputs.cache-hit != 'true'
         working-directory: app/ios
         run: |
           set -o pipefail
@@ -67,12 +79,13 @@ jobs:
             || { grep -E 'error:|error ' build.log | head -40; tail -40 build.log; exit 1; }
           tail -3 build.log
       - run: tar -czf app.tgz -C ios/build/Build/Products/Release-iphonesimulator app.app
+        if: steps.cache.outputs.cache-hit != 'true'
       - uses: actions/upload-artifact@v6
         with:
           name: app
           path: app/app.tgz
 
-  # 三台 Mac 同時跑，比較快
+  # 四台 Mac 同時跑，比較快
   simulator:
     needs: build
     runs-on: macos-26
@@ -80,7 +93,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [main, sizes, midnight]
+        part: [light, dark, sizes, midnight]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
