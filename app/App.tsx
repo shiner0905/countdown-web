@@ -7,14 +7,15 @@ import { AdBanner, MonetizationProvider, RemoveAdsSection } from './src/monetiza
 import { CalendarPage, EmptyPage } from './src/ui/CalendarPage';
 import { CountdownRow } from './src/ui/CountdownRow';
 import { EventForm } from './src/ui/EventForm';
-import { useTheme } from './src/ui/theme';
+import { Icon } from './src/ui/Icon';
+import { cardRadius, onButton, useTheme } from './src/ui/theme';
 import { useEvents } from './src/ui/useEvents';
 import { useToday } from './src/ui/useToday';
 
 export default function App() {
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
+      <StatusBar style="auto" />
       <MonetizationProvider>
         <Home />
       </MonetizationProvider>
@@ -33,12 +34,12 @@ function Home() {
 
   if (status !== 'ready') {
     return (
-      <View style={[styles.center, { backgroundColor: theme.wall }]}>
+      <View style={[styles.center, { backgroundColor: theme.background }]}>
         {status === 'loading' ? (
-          <ActivityIndicator color={theme.wallInk} accessibilityLabel="讀取中" />
+          <ActivityIndicator color={theme.soft} accessibilityLabel="讀取中" />
         ) : (
           <>
-            <Text style={[styles.failed, { color: theme.wallInk }]}>
+            <Text style={[styles.failed, { color: theme.ink }]}>
               讀不到這支手機裡的倒數日。資料沒有被改動，請再試一次。
             </Text>
             <Button title="再試一次" onPress={retry} />
@@ -60,52 +61,62 @@ function Home() {
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <SectionList
         style={styles.screen}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 20 }]}
         sections={sections}
         keyExtractor={(item) => item.event.id}
         stickySectionHeadersEnabled={false}
-        renderItem={({ item }) => <CountdownRow item={item} onEdit={() => setEditing(item.event)} />}
+        renderItem={({ item, index, section }) => (
+          <CountdownRow
+            item={item}
+            first={index === 0}
+            last={index === section.data.length - 1}
+            onEdit={() => setEditing(item.event)}
+          />
+        )}
         renderSectionHeader={({ section }) => (
           <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.ink }]}>
             {section.title}
           </Text>
         )}
         ListHeaderComponent={
-          <>
-            <View style={[styles.wall, { backgroundColor: theme.wall, paddingTop: insets.top + 20 }]}>
-              {/* 往下拉過頭時，上面露出來的也是紅色 */}
-              <View style={[styles.overscroll, { backgroundColor: theme.wall }]} />
-              <View style={styles.bar}>
-                <View style={styles.barText}>
-                  <Text accessibilityRole="header" style={[styles.appTitle, { color: theme.wallInk }]}>
-                    倒數日
-                  </Text>
-                  <Text style={[styles.today, { color: theme.wallInk }]}>今天是 {formatDate(today)}</Text>
-                </View>
-                <Button title="新增" onPress={() => setEditing('new')} />
+          <View style={{ paddingTop: insets.top + 20 }}>
+            <View style={styles.bar}>
+              <View style={styles.barText}>
+                <Text accessibilityRole="header" style={[styles.appTitle, { color: theme.ink }]}>
+                  倒數日
+                </Text>
+                <Text style={[styles.today, { color: theme.soft }]}>今天是 {formatDate(today)}</Text>
               </View>
-              {main ? (
-                <CalendarPage countdown={main} onEdit={() => setEditing(main.event)} />
-              ) : (
-                <EmptyPage onAdd={() => setEditing('new')} />
-              )}
+              <Button title="新增" plus onPress={() => setEditing('new')} />
             </View>
+            {main ? (
+              <CalendarPage countdown={main} onEdit={() => setEditing(main.event)} />
+            ) : (
+              <EmptyPage onAdd={() => setEditing('new')} />
+            )}
             {saveFailed && (
               <Text
                 accessibilityRole="alert"
-                style={[styles.warning, { color: theme.accent, backgroundColor: theme.field }]}
+                style={[styles.warning, { color: theme.accent, backgroundColor: theme.pill }]}
               >
                 這次的改動沒有存進手機，關掉 App 就會不見。請清出一些空間再試。
               </Text>
             )}
-          </>
+          </View>
         }
+        // 內容不多時，說明貼在畫面最下面
+        ListFooterComponentStyle={styles.footer}
         ListFooterComponent={
           <>
-            {events.length < 2 && (
-              <Text style={[styles.note, { color: theme.soft }]}>倒數日只存在這支手機，不會上傳。</Text>
-            )}
             <RemoveAdsSection />
+            {events.length < 2 && (
+              <View style={styles.note}>
+                <Icon name="lock" size={15} color={theme.soft} />
+                <Text style={[styles.noteText, { color: theme.soft }]}>
+                  倒數日只存在這支手機，不會上傳。
+                </Text>
+              </View>
+            )}
           </>
         }
       />
@@ -132,13 +143,25 @@ function Home() {
   );
 }
 
-function Button({ title, onPress }: { title: string; onPress: () => void }) {
+interface ButtonProps {
+  title: string;
+  /** 文字前面要不要放加號 */
+  plus?: boolean;
+  onPress: () => void;
+}
+
+function Button({ title, plus, onPress }: ButtonProps) {
+  const theme = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { opacity: pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor: theme.button, opacity: pressed ? 0.7 : 1 },
+      ]}
     >
+      {plus && <Icon name="plus" size={15} color={onButton} />}
       <Text style={styles.buttonText}>{title}</Text>
     </Pressable>
   );
@@ -146,35 +169,53 @@ function Button({ title, onPress }: { title: string; onPress: () => void }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  content: { flexGrow: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 32 },
   failed: { fontSize: 17, lineHeight: 26, textAlign: 'center' },
-  wall: { paddingHorizontal: 20, paddingBottom: 44 },
-  overscroll: { position: 'absolute', top: -1000, left: 0, right: 0, height: 1000 },
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 },
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 16,
+    paddingHorizontal: 20,
+  },
   barText: { flex: 1 },
   appTitle: { fontSize: 28, fontWeight: '700', lineHeight: 36 },
   today: { fontSize: 15, lineHeight: 22 },
   button: {
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
     minHeight: 44,
-    paddingHorizontal: 20,
+    paddingHorizontal: 19,
     borderRadius: 22,
-    backgroundColor: '#ffffff',
   },
-  buttonText: { color: '#a81814', fontSize: 16, fontWeight: '600' },
+  buttonText: { color: onButton, fontSize: 16, fontWeight: '600' },
   sectionTitle: {
-    paddingTop: 28,
+    paddingTop: 36,
+    paddingBottom: 10,
     paddingHorizontal: 20,
     fontSize: 20,
     fontWeight: '700',
     lineHeight: 28,
   },
-  note: { paddingTop: 28, paddingHorizontal: 20, fontSize: 15, lineHeight: 22 },
+  footer: { flexGrow: 1, justifyContent: 'flex-end' },
+  note: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingTop: 28,
+    paddingHorizontal: 20,
+  },
+  noteText: { flexShrink: 1, fontSize: 14, lineHeight: 21 },
   warning: {
-    margin: 20,
-    marginBottom: 0,
+    overflow: 'hidden',
+    marginTop: 32,
+    marginHorizontal: 20,
     padding: 16,
-    borderRadius: 10,
+    borderRadius: cardRadius,
     fontSize: 15,
     lineHeight: 22,
   },

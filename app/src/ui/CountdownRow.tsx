@@ -1,10 +1,18 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatDate, type Countdown } from '../core';
-import { describeCount } from './CalendarPage';
-import { numberFont, useTheme } from './theme';
+import { describeCount } from './describeCount';
+import { cardRadius, useTheme } from './theme';
+
+interface Props {
+  item: Countdown;
+  /** 是不是這個區塊的第一列、最後一列。整個區塊合起來是一張圓角卡片。 */
+  first: boolean;
+  last: boolean;
+  onEdit: () => void;
+}
 
 /** 清單裡的一列 */
-export function CountdownRow({ item, onEdit }: { item: Countdown; onEdit: () => void }) {
+export function CountdownRow({ item, first, last, onEdit }: Props) {
   const theme = useTheme();
   const { event, status, days, targetDate } = item;
   const date = `${formatDate(targetDate)}${event.repeatsYearly ? '，每年' : ''}`;
@@ -18,9 +26,12 @@ export function CountdownRow({ item, onEdit }: { item: Countdown; onEdit: () => 
       onPress={onEdit}
       style={({ pressed }) => [
         styles.row,
-        { borderBottomColor: theme.line, backgroundColor: pressed ? theme.field : undefined },
+        first && styles.first,
+        last && styles.last,
+        { borderColor: theme.line, backgroundColor: pressed ? theme.chip : theme.paper },
       ]}
     >
+      {!first && <View style={[styles.separator, { backgroundColor: theme.line }]} />}
       <View style={styles.text}>
         <Text style={[styles.title, { color: theme.ink }]}>{event.title}</Text>
         <Text style={[styles.date, { color: theme.soft }]}>{date}</Text>
@@ -44,14 +55,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 16,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderBottomWidth: 1,
+    marginHorizontal: 20,
+    paddingVertical: 13,
+    paddingHorizontal: 17,
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
   },
+  first: { borderTopWidth: 1, borderTopLeftRadius: cardRadius, borderTopRightRadius: cardRadius },
+  last: {
+    borderBottomWidth: 1,
+    borderBottomLeftRadius: cardRadius,
+    borderBottomRightRadius: cardRadius,
+  },
+  separator: { position: 'absolute', top: 0, left: 17, right: 17, height: 1 },
   text: { flex: 1 },
   title: { fontSize: 17, fontWeight: '600', lineHeight: 25 },
   date: { fontSize: 14, lineHeight: 21 },
   count: { flexDirection: 'row', alignItems: 'baseline', gap: 5 },
-  number: { fontFamily: numberFont, fontSize: 34, lineHeight: 40, fontVariant: ['tabular-nums'] },
+  number: { fontSize: 30, fontWeight: '700', lineHeight: 38, fontVariant: ['tabular-nums'] },
   unit: { fontSize: 14 },
 });

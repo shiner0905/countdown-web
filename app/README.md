@@ -39,7 +39,7 @@ npm run typecheck  # 檢查型別
 | 存檔 | localStorage，馬上讀到 | AsyncStorage，要等一下，所以多了「讀取中」和「讀不到」 |
 | 畫面 | `<div>`、`<button>`、CSS 檔 | `<View>`、`<Pressable>`、`StyleSheet` |
 | 表單 | `<dialog>` | `Modal`，iPhone 內建的卡片，往下滑可以關 |
-| 選日期 | `<input type="date">` | iPhone 內建的日期選擇器 |
+| 選日期 | `<input type="date">` | 自己畫的月曆，跳到很遠的年份時換成 iPhone 內建的滾輪 |
 | 刪除確認 | 按兩次 | iPhone 內建的確認視窗 |
 | 換日 | visibilitychange | AppState |
 | 打包 | Vite | Metro，設定在 `metro.config.js` |
@@ -54,6 +54,6 @@ npm run typecheck  # 檢查型別
 
 `tests/monetization.test.tsx` 用假的 Google 和 Apple 回應測廣告和購買，`tests/expoGo.test.tsx` 確認 Expo Go 裡不會載入它們。
 
-推到 main 以外的分支時，GitHub 會跑測試，並在 iPhone 模擬器上實際打開 App 拍照（`.github/workflows/app-ios.yml`）。
+推到 main 以外的分支時，GitHub 會跑測試，並在 iPhone 模擬器上實際操作一遍 App 並拍照（操作步驟在 `app/uitest/Screens.swift`，流程在 `.github/workflows/app-ios.yml`）。
 
 第一版在 iPhone 的 Expo Go 上試過新增和倒數。還沒試過的：真的購買和恢復購買、有廣告的版本裝在 iPhone 上。

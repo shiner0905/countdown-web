@@ -10,7 +10,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import DateTimePicker from '@react-native-community/datetimepicker';
 import {
   getCountdown,
   MAX_TITLE_LENGTH,
@@ -18,9 +17,9 @@ import {
   type CountdownEvent,
   type EventDraft,
 } from '../core';
-import { fromPickerDate, toPickerDate } from '../platform/pickerDate';
-import { describeCount } from './CalendarPage';
-import { useTheme } from './theme';
+import { DateCard } from './DateCard';
+import { describeCount } from './describeCount';
+import { cardRadius, useTheme } from './theme';
 
 interface Props {
   /** 有給就是修改，沒給就是新增 */
@@ -53,44 +52,50 @@ export function EventForm({ event, today, onSave, onDelete, onClose }: Props) {
       { text: '刪除', style: 'destructive', onPress: onDelete },
     ]);
 
+  const card = { backgroundColor: theme.paper, borderColor: theme.line };
+
   return (
-    <Modal animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal
+      animationType="slide"
+      presentationStyle="pageSheet"
+      backdropColor={theme.background}
+      onRequestClose={onClose}
+    >
+      <View style={[styles.grabber, { backgroundColor: theme.faint }]} />
+      <View style={styles.bar}>
+        <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12}>
+          <Text style={[styles.barButton, { color: theme.soft }]}>取消</Text>
+        </Pressable>
+        <Text accessibilityRole="header" style={[styles.heading, { color: theme.ink }]}>
+          {isNew ? '新增倒數日' : '修改倒數日'}
+        </Text>
+        <Pressable accessibilityRole="button" onPress={submit} hitSlop={12}>
+          <Text style={[styles.heading, { color: theme.accent }]}>儲存</Text>
+        </Pressable>
+      </View>
+
       <ScrollView
-        style={{ backgroundColor: theme.background }}
         contentContainerStyle={styles.content}
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
       >
-        <View style={styles.bar}>
-          <Pressable accessibilityRole="button" onPress={onClose} hitSlop={12}>
-            <Text style={[styles.barButton, { color: theme.accent }]}>取消</Text>
-          </Pressable>
-          <Text accessibilityRole="header" style={[styles.heading, { color: theme.ink }]}>
-            {isNew ? '新增倒數日' : '修改倒數日'}
-          </Text>
-          <Pressable accessibilityRole="button" onPress={submit} hitSlop={12}>
-            <Text style={[styles.barButton, styles.save, { color: theme.accent }]}>儲存</Text>
-          </Pressable>
-        </View>
-
-        <Text style={[styles.label, { color: theme.ink }]}>名稱</Text>
+        <Text style={[styles.fieldName, { color: theme.soft }]}>名稱</Text>
         <TextInput
           accessibilityLabel="名稱"
           value={draft.title}
           onChangeText={(title) => change({ title })}
           placeholder="例如：全家旅行"
-          placeholderTextColor={theme.soft}
+          placeholderTextColor={theme.faint}
           maxLength={MAX_TITLE_LENGTH}
           autoFocus={isNew} // 修改時不搶焦點，免得鍵盤跳出來擋住畫面
           returnKeyType="done"
-          clearButtonMode="while-editing"
+          clearButtonMode="always"
           style={[
             styles.input,
-            {
-              color: theme.ink,
-              backgroundColor: theme.field,
-              borderColor: errors.title ? theme.accent : theme.line,
-            },
+            card,
+            { color: theme.ink },
+            errors.title ? { borderColor: theme.accent } : null,
           ]}
         />
         {errors.title && (
@@ -99,27 +104,15 @@ export function EventForm({ event, today, onSave, onDelete, onClose }: Props) {
           </Text>
         )}
 
-        <View style={[styles.field, { borderBottomColor: theme.line }]}>
-          <View style={styles.fieldText}>
-            <Text style={[styles.label, { color: theme.ink }]}>日期</Text>
-            <Text style={[styles.hint, { color: theme.soft }]}>
-              {describeCount(getCountdown({ ...draft, id: '' }, today))}
-            </Text>
-          </View>
-          <DateTimePicker
-            testID="date-picker"
-            value={toPickerDate(draft.date)}
-            mode="date"
-            display="compact"
-            locale="zh-Hant-TW"
-            themeVariant={theme.dark ? 'dark' : 'light'}
-            accentColor={theme.accent}
-            onValueChange={(_event, date) => change({ date: fromPickerDate(date) })}
-          />
-        </View>
+        <DateCard
+          value={draft.date}
+          today={today}
+          summary={describeCount(getCountdown({ ...draft, id: '' }, today))}
+          onChange={(date) => change({ date })}
+        />
 
-        <View style={[styles.field, { borderBottomColor: theme.line }]}>
-          <View style={styles.fieldText}>
+        <View style={[styles.repeat, card]}>
+          <View style={styles.repeatText}>
             <Text style={[styles.label, { color: theme.ink }]}>每年重複</Text>
             <Text style={[styles.hint, { color: theme.soft }]}>例如生日和紀念日</Text>
           </View>
@@ -127,13 +120,17 @@ export function EventForm({ event, today, onSave, onDelete, onClose }: Props) {
             accessibilityLabel="每年重複"
             value={draft.repeatsYearly}
             onValueChange={(repeatsYearly) => change({ repeatsYearly })}
-            trackColor={{ true: theme.wall }}
+            trackColor={{ true: theme.button }}
           />
         </View>
 
         {!isNew && (
-          <Pressable accessibilityRole="button" onPress={confirmDelete} style={styles.delete}>
-            <Text style={[styles.barButton, { color: theme.accent }]}>刪除</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={confirmDelete}
+            style={({ pressed }) => [styles.delete, card, { opacity: pressed ? 0.6 : 1 }]}
+          >
+            <Text style={[styles.label, { color: theme.accent }]}>刪除</Text>
           </Pressable>
         )}
       </ScrollView>
@@ -142,35 +139,48 @@ export function EventForm({ event, today, onSave, onDelete, onClose }: Props) {
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 20, paddingBottom: 40 },
+  grabber: { alignSelf: 'center', width: 36, height: 5, marginTop: 6, borderRadius: 3, opacity: 0.5 },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 24,
+    paddingTop: 13,
+    paddingBottom: 12,
+    paddingHorizontal: 22,
   },
   barButton: { fontSize: 17, lineHeight: 25 },
-  save: { fontWeight: '600' },
   heading: { fontSize: 17, fontWeight: '600', lineHeight: 25 },
-  label: { fontSize: 16, fontWeight: '600', lineHeight: 24 },
+  content: { paddingTop: 20, paddingHorizontal: 22, paddingBottom: 40 },
+  fieldName: { fontSize: 15, lineHeight: 22 },
   input: {
     minHeight: 48,
-    marginTop: 6,
-    paddingHorizontal: 14,
+    marginTop: 7,
+    paddingHorizontal: 16,
     borderWidth: 1,
-    borderRadius: 10,
-    fontSize: 16,
+    borderRadius: cardRadius,
+    fontSize: 17,
   },
   error: { marginTop: 6, fontSize: 15, lineHeight: 22 },
-  field: {
+  repeat: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 16,
-    paddingVertical: 16,
-    borderBottomWidth: 1,
+    marginTop: 18,
+    paddingVertical: 11,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderRadius: cardRadius,
   },
-  fieldText: { flex: 1 },
-  hint: { fontSize: 15, lineHeight: 22 },
-  delete: { alignItems: 'center', justifyContent: 'center', minHeight: 48, marginTop: 20 },
+  repeatText: { flex: 1 },
+  label: { fontSize: 17, lineHeight: 25 },
+  hint: { fontSize: 14, lineHeight: 21 },
+  delete: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 48,
+    marginTop: 18,
+    borderWidth: 1,
+    borderRadius: cardRadius,
+  },
 });

@@ -5,6 +5,7 @@ import App from '../App';
 import { serializeEvents, type CountdownEvent } from '../src/core';
 import { BACKUP_KEY, STORAGE_KEY } from '../src/platform/eventStorage';
 import { fromPickerDate, toPickerDate } from '../src/platform/pickerDate';
+import { addMonths, weeksOf } from '../src/ui/calendar';
 
 const event = (id: string, title: string, date: string, repeatsYearly = false): CountdownEvent => ({
   id,
@@ -51,7 +52,9 @@ test('新增一筆，畫面馬上出現，也存進手機', async () => {
   await open();
   await fireEvent.press(screen.getByText('新增'));
   await fireEvent.changeText(screen.getByLabelText('名稱'), '  泰國旅行 ');
-  await fireEvent(screen.getByTestId('date-picker'), 'valueChange', {}, new Date(2027, 1, 5, 12));
+  await fireEvent.press(screen.getByLabelText('下個月'));
+  await fireEvent.press(screen.getByLabelText('下個月'));
+  await fireEvent.press(screen.getByLabelText('2027年2月5日 星期五'));
   expect(screen.getByText('還有 36 天')).toBeTruthy();
   await fireEvent(screen.getByLabelText('每年重複'), 'valueChange', true);
   await fireEvent.press(screen.getByText('儲存'));
@@ -62,6 +65,38 @@ test('新增一筆，畫面馬上出現，也存進手機', async () => {
       expect.objectContaining({ title: '泰國旅行', date: '2027-02-05', repeatsYearly: true }),
     ]),
   );
+});
+
+test('月曆標出選到的日子和今天，翻月份不會改到日期', async () => {
+  await open([event('a', '開學', '2027-01-04')]);
+  await fireEvent.press(screen.getByLabelText(/^開學/));
+  expect(screen.getByLabelText('2027年1月4日 星期一').props.accessibilityState.selected).toBe(true);
+  await fireEvent.press(screen.getByLabelText('上個月'));
+  expect(screen.getByLabelText('2026年12月31日 星期四，今天')).toBeTruthy();
+  await fireEvent.press(screen.getByText('儲存'));
+  await waitFor(async () => expect((await saved())[0].date).toBe('2027-01-04'));
+});
+
+test('按年月可以改用滾輪，選完月曆會跳到那個月', async () => {
+  await open([event('a', '開學', '2027-02-15')]);
+  await fireEvent.press(screen.getByLabelText(/^開學/));
+  await fireEvent.press(screen.getByLabelText('2027年2月，選年份和月份'));
+  expect(screen.queryByLabelText('下個月')).toBeNull();
+  await fireEvent(screen.getByTestId('date-wheel'), 'valueChange', {}, new Date(2030, 6, 1, 12));
+  await fireEvent.press(screen.getByLabelText('2030年7月，回到月曆'));
+  expect(screen.getByLabelText('2030年7月1日 星期一').props.accessibilityState.selected).toBe(true);
+});
+
+test('月曆的格子排得對，閏年和年份邊界也對', () => {
+  expect(weeksOf('2027-02')[0]).toEqual([
+    null, '2027-02-01', '2027-02-02', '2027-02-03', '2027-02-04', '2027-02-05', '2027-02-06',
+  ]);
+  expect(weeksOf('2028-02').flat().filter(Boolean)).toHaveLength(29);
+  expect(weeksOf('2027-05')).toHaveLength(6);
+  expect(addMonths('2026-12', 1)).toBe('2027-01');
+  expect(addMonths('2027-01', -1)).toBe('2026-12');
+  expect(addMonths('9999-12', 1)).toBe('9999-12');
+  expect(addMonths('1000-01', -1)).toBe('1000-01');
 });
 
 test('名稱空白不能存，表單留著並說明', async () => {

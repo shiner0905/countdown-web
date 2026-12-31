@@ -26,7 +26,7 @@ export function RemoveAdsCard({ removeAds }: { removeAds: RemoveAds }) {
             onPress={price ? buy : reloadPrice}
             style={({ pressed }) => [
               styles.button,
-              { backgroundColor: theme.field, opacity: pressed || busy ? 0.6 : 1 },
+              { backgroundColor: theme.chip, opacity: pressed || busy ? 0.6 : 1 },
             ]}
           >
             {busy ? (
@@ -96,7 +96,7 @@ function TextButton({ title, onPress, disabled }: TextButtonProps) {
 }
 
 const styles = StyleSheet.create({
-  card: { alignItems: 'center', gap: 10, paddingTop: 36, paddingHorizontal: 20 },
+  card: { alignItems: 'center', gap: 10, paddingTop: 44, paddingHorizontal: 20 },
   text: { fontSize: 15, lineHeight: 22, textAlign: 'center' },
   button: {
     alignItems: 'center',
