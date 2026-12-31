@@ -34,7 +34,19 @@ export function CountdownRow({ item, first, last, onEdit }: Props) {
       {!first && <View style={[styles.separator, { backgroundColor: theme.borderSubtle }]} />}
       <View style={styles.text}>
         <Text style={[styles.title, { color: theme.textPrimary }]}>{event.title}</Text>
-        <Text style={[styles.date, { color: theme.textSecondary }]}>{date}</Text>
+        <View style={styles.dateLine}>
+          <Text style={[styles.date, { color: theme.textSecondary }]}>{formatDate(targetDate)}</Text>
+          {event.repeatsYearly && (
+            <Text
+              style={[
+                styles.yearly,
+                { color: theme.accentBadgeText, backgroundColor: theme.accentBadgeBg },
+              ]}
+            >
+              每年
+            </Text>
+          )}
+        </View>
       </View>
       {status === 'today' ? (
         <Text style={[styles.title, { color: theme.accentText }]}>今天</Text>
@@ -70,6 +82,14 @@ const styles = StyleSheet.create({
   separator: { position: 'absolute', top: 0, left: 17, right: 17, height: 1 },
   text: { flex: 1 },
   title: { fontSize: 17, fontWeight: '600', lineHeight: 25 },
+  dateLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },
+  yearly: {
+    overflow: 'hidden',
+    paddingHorizontal: 7,
+    borderRadius: 9,
+    fontSize: 12,
+    lineHeight: 18,
+  },
   date: { fontSize: 14, lineHeight: 21 },
   count: { flexDirection: 'row', alignItems: 'baseline', gap: 5 },
   number: { fontSize: 30, fontWeight: '700', lineHeight: 38, fontVariant: ['tabular-nums'] },

@@ -106,7 +106,6 @@ test('名稱空白時不能按儲存，清除名稱後也一樣', async () => {
   expect(screen.getByText('新增倒數日')).toBeTruthy();
   await fireEvent.changeText(screen.getByLabelText('名稱'), '開學');
   await fireEvent.press(screen.getByLabelText('清除名稱'));
-  expect(screen.getByLabelText('名稱').props.value).toBe('');
   expect(screen.queryByLabelText('清除名稱')).toBeNull();
   await fireEvent.press(screen.getByText('儲存'));
   expect(screen.getByText('新增倒數日')).toBeTruthy();

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import {
   Alert,
   Modal,
@@ -43,6 +43,7 @@ export function EventForm({ event, today, pinnedTitle, onSave, onDelete, onClose
     event ?? { title: '', date: today, repeatsYearly: false },
   );
   const [options, setOptions] = useState(rest.options);
+  const nameInput = useRef<ComponentRef<typeof TextInput>>(null);
   const change = (part: Partial<EventDraft>) => setDraft((current) => ({ ...current, ...part }));
 
   const nameless = draft.title.trim() === ''; // 沒有名稱就不能存
@@ -96,7 +97,9 @@ export function EventForm({ event, today, pinnedTitle, onSave, onDelete, onClose
         <View style={[styles.field, card]}>
           <TextInput
             accessibilityLabel="名稱"
-            value={draft.title}
+            ref={nameInput}
+            // 只給一開始的字，之後由 iPhone 自己管。每打一字就從這裡塞回去的話，打得快會掉字
+            defaultValue={event?.title}
             onChangeText={(title) => change({ title })}
             placeholder="例如：全家旅行"
             placeholderTextColor={theme.textMuted}
@@ -110,7 +113,10 @@ export function EventForm({ event, today, pinnedTitle, onSave, onDelete, onClose
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="清除名稱"
-              onPress={() => change({ title: '' })}
+              onPress={() => {
+                nameInput.current?.clear();
+                change({ title: '' });
+              }}
               style={styles.clear}
             >
               <Icon name="xmark.circle.fill" size={18} color={theme.textMuted} />

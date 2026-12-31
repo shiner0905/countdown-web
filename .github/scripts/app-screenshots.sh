@@ -92,7 +92,7 @@ case $3 in
     ;;
   midnight)
     # 每晚通知要等到半夜才看得到，所以把這台 Mac 換到正好是晚上 11 點多的時區，
-    # 再把時鐘往前撥到 23:57，然後真的等到 12 點。這台 Mac 用完就丟，不用還原。
+    # 再把時鐘往前撥到 23:55，然後真的等到 12 點。這台 Mac 用完就丟，不用還原。
     [[ -n ${GITHUB_ACTIONS:-} ]] || { echo '只在 GitHub 上跑，不要動自己 Mac 的時鐘'; exit 1; }
     while (( 10#$(date +%M) >= 55 )); do sleep 10; done
     offset=$((23 - 10#$(date -u +%H)))
@@ -103,7 +103,8 @@ case $3 in
     medium=$(create iPhone-16)
     boot "$medium"
     seed "$medium" "$list"
-    sudo date "$(date +%m%d)2357$(date +%Y).00"
+    run "$medium" testHome warmup # 先編好測試、暖機，第一次開要好幾分鐘
+    sudo date "$(date +%m%d)2355$(date +%Y).00"
     echo "Mac：$(date)　模擬器：$(xcrun simctl spawn "$medium" date)"
     # 不管結果如何，都看一下模擬器裡實際排了幾則
     trap 'print_images; grep -rao "midnight-20[0-9-]*" "$HOME/Library/Developer/CoreSimulator/Devices/$medium/data/Library/UserNotifications" 2> /dev/null | sed "s/.*midnight-/排程 /" | sort -u | sed -n "1,3p;\$p" || true' EXIT

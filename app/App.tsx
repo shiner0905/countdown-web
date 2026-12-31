@@ -142,6 +142,11 @@ function Home() {
           </>
         }
       />
+      {/* 往下捲時，內容不要跟狀態列的時間疊在一起 */}
+      <View
+        pointerEvents="none"
+        style={[styles.statusBar, { height: insets.top, backgroundColor: theme.bgPrimary }]}
+      />
       {/* 橫幅出現時清單會自己縮短，不會被蓋住 */}
       <AdBanner onShownChange={setBannerShown} />
 
@@ -194,6 +199,7 @@ function Button({ title, plus, onPress }: ButtonProps) {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { flexGrow: 1 },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 20, padding: 32 },
   failed: { fontSize: 17, lineHeight: 26, textAlign: 'center' },
   bar: {

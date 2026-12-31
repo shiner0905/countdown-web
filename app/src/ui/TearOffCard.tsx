@@ -27,7 +27,9 @@ export function TearOffCard({ countdown, pinned, onEdit }: Props) {
       hint="修改"
       pinned={pinned}
     >
-      <Text style={[styles.title, { color: theme.textPrimary }]}>{event.title}</Text>
+      <Text style={[styles.title, { color: theme.textPrimary }]} lineBreakStrategyIOS="push-out">
+        {event.title}
+      </Text>
       {status === 'today' ? (
         <Text
           style={[
