@@ -25,9 +25,9 @@ export const MonetizationProvider = ({ children }: { children: ReactNode }) =>
   native ? <WithPurchases>{children}</WithPurchases> : children;
 
 /** 底部橫幅。確定沒買過才會出現，買過的人連廣告程式都不會啟動。 */
-export function AdBanner() {
+export function AdBanner({ onShownChange }: { onShownChange: (shown: boolean) => void }) {
   const removeAds = useContext(Context);
-  return native && removeAds?.ownership === 'free' ? <native.BannerSlot /> : null;
+  return native && removeAds?.ownership === 'free' ? <native.BannerSlot onShownChange={onShownChange} /> : null;
 }
 
 /** 清單最下面的購買按鈕 */

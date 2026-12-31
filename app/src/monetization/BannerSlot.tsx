@@ -2,12 +2,12 @@ import { useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '../ui/theme';
+import { useTheme } from '../theme/colors';
 import { startAds } from './ads';
 import { BANNER_UNIT_ID } from './settings';
 
 /** 畫面最下面的廣告橫幅。廣告真的載入了才佔位置，沒網路時不會留一塊空白。 */
-export function BannerSlot() {
+export function BannerSlot({ onShownChange }: { onShownChange: (shown: boolean) => void }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [ready, setReady] = useState(false);
@@ -31,6 +31,12 @@ export function BannerSlot() {
     };
   }, [ready]);
 
+  // 讓清單知道底部的安全距離由誰留
+  useEffect(() => {
+    onShownChange(loaded);
+    return () => onShownChange(false);
+  }, [loaded, onShownChange]);
+
   if (!ready) return null;
   return (
     <View
@@ -39,8 +45,8 @@ export function BannerSlot() {
           styles.slot,
           {
             paddingBottom: insets.bottom,
-            borderTopColor: theme.line,
-            backgroundColor: theme.background,
+            borderTopColor: theme.borderSubtle,
+            backgroundColor: theme.bgPrimary,
           },
         ]
       }

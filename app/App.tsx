@@ -4,11 +4,11 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatDate, groupCountdowns, type CountdownEvent } from './src/core';
 import { AdBanner, MonetizationProvider, RemoveAdsSection } from './src/monetization';
-import { CalendarPage, EmptyPage } from './src/ui/CalendarPage';
+import { EmptyCard, TearOffCard } from './src/ui/TearOffCard';
 import { CountdownRow } from './src/ui/CountdownRow';
 import { EventForm } from './src/ui/EventForm';
 import { Icon } from './src/ui/Icon';
-import { cardRadius, onButton, useTheme } from './src/ui/theme';
+import { onAccent, useTheme } from './src/theme/colors';
 import { useEvents } from './src/ui/useEvents';
 import { useToday } from './src/ui/useToday';
 
@@ -30,16 +30,17 @@ function Home() {
   const { status, events, saveFailed, retry, add, update, remove } = useEvents();
   // null：表單沒開；'new'：新增；其他：正在修改的那一筆
   const [editing, setEditing] = useState<CountdownEvent | 'new' | null>(null);
+  const [bannerShown, setBannerShown] = useState(false);
   const close = () => setEditing(null);
 
   if (status !== 'ready') {
     return (
-      <View style={[styles.center, { backgroundColor: theme.background }]}>
+      <View style={[styles.center, { backgroundColor: theme.bgPrimary }]}>
         {status === 'loading' ? (
-          <ActivityIndicator color={theme.soft} accessibilityLabel="讀取中" />
+          <ActivityIndicator color={theme.textSecondary} accessibilityLabel="讀取中" />
         ) : (
           <>
-            <Text style={[styles.failed, { color: theme.ink }]}>
+            <Text style={[styles.failed, { color: theme.textPrimary }]}>
               讀不到這支手機裡的倒數日。資料沒有被改動，請再試一次。
             </Text>
             <Button title="再試一次" onPress={retry} />
@@ -58,10 +59,10 @@ function Home() {
   ].filter((section) => section.data.length > 0);
 
   return (
-    <View style={[styles.screen, { backgroundColor: theme.background }]}>
+    <View style={[styles.screen, { backgroundColor: theme.bgPrimary }]}>
       <SectionList
         style={styles.screen}
-        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 20 }]}
+        contentContainerStyle={[styles.content, { paddingBottom: bannerShown ? 20 : insets.bottom + 20 }]}
         sections={sections}
         keyExtractor={(item) => item.event.id}
         stickySectionHeadersEnabled={false}
@@ -74,30 +75,30 @@ function Home() {
           />
         )}
         renderSectionHeader={({ section }) => (
-          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.ink }]}>
+          <Text accessibilityRole="header" style={[styles.sectionTitle, { color: theme.textPrimary }]}>
             {section.title}
           </Text>
         )}
         ListHeaderComponent={
-          <View style={{ paddingTop: insets.top + 20 }}>
+          <View style={{ paddingTop: insets.top + 16 }}>
             <View style={styles.bar}>
               <View style={styles.barText}>
-                <Text accessibilityRole="header" style={[styles.appTitle, { color: theme.ink }]}>
+                <Text accessibilityRole="header" style={[styles.appTitle, { color: theme.textPrimary }]}>
                   倒數日
                 </Text>
-                <Text style={[styles.today, { color: theme.soft }]}>今天是 {formatDate(today)}</Text>
+                <Text style={[styles.today, { color: theme.textSecondary }]}>今天是 {formatDate(today)}</Text>
               </View>
               <Button title="新增" plus onPress={() => setEditing('new')} />
             </View>
             {main ? (
-              <CalendarPage countdown={main} onEdit={() => setEditing(main.event)} />
+              <TearOffCard countdown={main} onEdit={() => setEditing(main.event)} />
             ) : (
-              <EmptyPage onAdd={() => setEditing('new')} />
+              <EmptyCard onAdd={() => setEditing('new')} />
             )}
             {saveFailed && (
               <Text
                 accessibilityRole="alert"
-                style={[styles.warning, { color: theme.accent, backgroundColor: theme.pill }]}
+                style={[styles.warning, { color: theme.accentText, backgroundColor: theme.accentBadgeBg }]}
               >
                 這次的改動沒有存進手機，關掉 App 就會不見。請清出一些空間再試。
               </Text>
@@ -109,19 +110,17 @@ function Home() {
         ListFooterComponent={
           <>
             <RemoveAdsSection />
-            {events.length < 2 && (
-              <View style={styles.note}>
-                <Icon name="lock" size={15} color={theme.soft} />
-                <Text style={[styles.noteText, { color: theme.soft }]}>
-                  倒數日只存在這支手機，不會上傳。
-                </Text>
-              </View>
-            )}
+            <View style={styles.note}>
+              <Icon name="lock" size={14} color={theme.textMuted} />
+              <Text style={[styles.noteText, { color: theme.textMuted }]}>
+                倒數日只存在這支手機，不會上傳。
+              </Text>
+            </View>
           </>
         }
       />
       {/* 橫幅出現時清單會自己縮短，不會被蓋住 */}
-      <AdBanner />
+      <AdBanner onShownChange={setBannerShown} />
 
       {editing && (
         <EventForm
@@ -158,10 +157,10 @@ function Button({ title, plus, onPress }: ButtonProps) {
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
-        { backgroundColor: theme.button, opacity: pressed ? 0.7 : 1 },
+        { backgroundColor: theme.accentPrimary, opacity: pressed ? 0.7 : 1 },
       ]}
     >
-      {plus && <Icon name="plus" size={15} color={onButton} />}
+      {plus && <Icon name="plus" size={15} color={onAccent} />}
       <Text style={styles.buttonText}>{title}</Text>
     </Pressable>
   );
@@ -177,25 +176,26 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 16,
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
   },
   barText: { flex: 1 },
-  appTitle: { fontSize: 28, fontWeight: '700', lineHeight: 36 },
-  today: { fontSize: 15, lineHeight: 22 },
+  appTitle: { fontSize: 28, fontWeight: '700', lineHeight: 36, letterSpacing: -0.5 },
+  today: { fontSize: 14, lineHeight: 21 },
   button: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 6,
     minHeight: 44,
-    paddingHorizontal: 19,
-    borderRadius: 22,
+    paddingVertical: 10,
+    paddingHorizontal: 18,
+    borderRadius: 999,
   },
-  buttonText: { color: onButton, fontSize: 16, fontWeight: '600' },
+  buttonText: { color: onAccent, fontSize: 16, fontWeight: '600' },
   sectionTitle: {
     paddingTop: 36,
     paddingBottom: 10,
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     fontSize: 20,
     fontWeight: '700',
     lineHeight: 28,
@@ -205,17 +205,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
+    gap: 6,
     paddingTop: 28,
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
   },
-  noteText: { flexShrink: 1, fontSize: 14, lineHeight: 21 },
+  noteText: { flexShrink: 1, fontSize: 13, lineHeight: 20 },
   warning: {
     overflow: 'hidden',
     marginTop: 32,
-    marginHorizontal: 20,
+    marginHorizontal: 24,
     padding: 16,
-    borderRadius: cardRadius,
+    borderRadius: 16,
     fontSize: 15,
     lineHeight: 22,
   },

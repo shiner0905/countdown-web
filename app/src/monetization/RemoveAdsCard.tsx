@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { AdsConsent, AdsConsentPrivacyOptionsRequirementStatus } from 'react-native-google-mobile-ads';
-import { useTheme } from '../ui/theme';
+import { useTheme } from '../theme/colors';
 import { startAds } from './ads';
 import { PRIVACY_POLICY_URL } from './settings';
 import type { RemoveAds } from './useRemoveAds';
@@ -15,10 +15,10 @@ export function RemoveAdsCard({ removeAds }: { removeAds: RemoveAds }) {
   return (
     <View style={styles.card}>
       {ownership === 'owned' ? (
-        <Text style={[styles.text, { color: theme.soft }]}>已去除廣告，謝謝支持。</Text>
+        <Text style={[styles.text, { color: theme.textSecondary }]}>已去除廣告，謝謝支持。</Text>
       ) : (
         <>
-          <Text style={[styles.text, { color: theme.soft }]}>買一次，以後都不會再有廣告。</Text>
+          <Text style={[styles.text, { color: theme.textSecondary }]}>買一次，以後都不會再有廣告。</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ busy, disabled: busy }}
@@ -26,19 +26,19 @@ export function RemoveAdsCard({ removeAds }: { removeAds: RemoveAds }) {
             onPress={price ? buy : reloadPrice}
             style={({ pressed }) => [
               styles.button,
-              { backgroundColor: theme.chip, opacity: pressed || busy ? 0.6 : 1 },
+              { backgroundColor: theme.surfaceElevated, opacity: pressed || busy ? 0.6 : 1 },
             ]}
           >
             {busy ? (
-              <ActivityIndicator color={theme.accent} accessibilityLabel="處理中" />
+              <ActivityIndicator color={theme.accentText} accessibilityLabel="處理中" />
             ) : (
-              <Text style={[styles.buttonText, { color: theme.accent }]}>
+              <Text style={[styles.buttonText, { color: theme.accentText }]}>
                 {price ? `去除廣告 ${price}` : '連不到 App Store，再試一次'}
               </Text>
             )}
           </Pressable>
           {message && (
-            <Text accessibilityRole="alert" style={[styles.text, { color: theme.ink }]}>
+            <Text accessibilityRole="alert" style={[styles.text, { color: theme.textPrimary }]}>
               {message}
             </Text>
           )}
@@ -90,14 +90,14 @@ function TextButton({ title, onPress, disabled }: TextButtonProps) {
   const theme = useTheme();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} disabled={disabled} style={styles.link}>
-      <Text style={[styles.linkText, { color: theme.soft }]}>{title}</Text>
+      <Text style={[styles.linkText, { color: theme.textSecondary }]}>{title}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { alignItems: 'center', gap: 10, paddingTop: 44, paddingHorizontal: 20 },
-  text: { fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  card: { alignItems: 'center', gap: 10, paddingTop: 44, paddingHorizontal: 24 },
+  text: { fontSize: 14, lineHeight: 21, textAlign: 'center' },
   button: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -109,5 +109,5 @@ const styles = StyleSheet.create({
   buttonText: { fontSize: 16, fontWeight: '600' },
   links: { flexDirection: 'row', gap: 20 },
   link: { justifyContent: 'center', minHeight: 44 },
-  linkText: { fontSize: 15, textDecorationLine: 'underline' },
+  linkText: { fontSize: 14, textDecorationLine: 'underline' },
 });

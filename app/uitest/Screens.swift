@@ -47,9 +47,7 @@ final class Screens: XCTestCase {
     let name = app.textFields["名稱"]
     XCTAssert(name.waitForExistence(timeout: 10))
     shoot("form-keyboard-light")
-    tap("儲存")
-    XCTAssert(app.staticTexts["請輸入名稱"].waitForExistence(timeout: 5))
-    shoot("form-error-light")
+    XCTAssertFalse(app.buttons["儲存"].firstMatch.isEnabled, "名稱空白時不能存")
     name.tap()
     name.typeText("泰國旅行 2027")
 

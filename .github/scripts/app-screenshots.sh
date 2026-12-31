@@ -63,6 +63,12 @@ seed "$large" "$list"; run "$large" testHome list
 seed "$large" "$long"; run "$large" testHome today
 xcrun simctl shutdown "$large"
 
+# 一般寬度的 iPhone（393pt）
+medium=$(xcrun simctl create medium com.apple.CoreSimulator.SimDeviceType.iPhone-16)
+boot "$medium"
+seed "$medium" "$many"; run "$medium" testHome medium
+xcrun simctl shutdown "$medium"
+
 # 最窄的 iPhone，再把系統文字放大
 small=$(xcrun simctl create small com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation)
 boot "$small"

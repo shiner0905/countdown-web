@@ -99,11 +99,17 @@ test('月曆的格子排得對，閏年和年份邊界也對', () => {
   expect(addMonths('1000-01', -1)).toBe('1000-01');
 });
 
-test('名稱空白不能存，表單留著並說明', async () => {
+test('名稱空白時不能按儲存，清除名稱後也一樣', async () => {
   await open();
   await fireEvent.press(screen.getByText('新增'));
   await fireEvent.press(screen.getByText('儲存'));
-  expect(screen.getByText('請輸入名稱')).toBeTruthy();
+  expect(screen.getByText('新增倒數日')).toBeTruthy();
+  await fireEvent.changeText(screen.getByLabelText('名稱'), '開學');
+  await fireEvent.press(screen.getByLabelText('清除名稱'));
+  expect(screen.getByLabelText('名稱').props.value).toBe('');
+  expect(screen.queryByLabelText('清除名稱')).toBeNull();
+  await fireEvent.press(screen.getByText('儲存'));
+  expect(screen.getByText('新增倒數日')).toBeTruthy();
   expect(await saved()).toBeUndefined();
 });
 
@@ -117,7 +123,7 @@ test('最近的放大顯示，其他分成接下來和已經過了', async () =>
   expect(screen.getByText('接下來')).toBeTruthy();
   expect(screen.getByText('已經過了')).toBeTruthy();
   expect(screen.getByLabelText('開學，還有 46 天，2027年2月15日 星期一')).toBeTruthy();
-  expect(screen.getByLabelText('搬家，已經過了 30 天，2026年12月1日 星期二')).toBeTruthy();
+  expect(screen.getByLabelText('搬家，已過 30 天，2026年12月1日 星期二')).toBeTruthy();
 });
 
 test('修改一筆，其他欄位不變', async () => {

@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatDate, type Countdown } from '../core';
 import { describeCount } from './describeCount';
-import { cardRadius, useTheme } from './theme';
+import { useTheme } from '../theme/colors';
 
 interface Props {
   item: Countdown;
@@ -16,7 +16,7 @@ export function CountdownRow({ item, first, last, onEdit }: Props) {
   const theme = useTheme();
   const { event, status, days, targetDate } = item;
   const date = `${formatDate(targetDate)}${event.repeatsYearly ? '，每年' : ''}`;
-  const countColor = status === 'past' ? theme.soft : theme.accent;
+  const countColor = status === 'past' ? theme.textSecondary : theme.accentNumber;
 
   return (
     <Pressable
@@ -28,21 +28,21 @@ export function CountdownRow({ item, first, last, onEdit }: Props) {
         styles.row,
         first && styles.first,
         last && styles.last,
-        { borderColor: theme.line, backgroundColor: pressed ? theme.chip : theme.paper },
+        { borderColor: theme.borderSubtle, backgroundColor: pressed ? theme.surfaceElevated : theme.surfaceCard },
       ]}
     >
-      {!first && <View style={[styles.separator, { backgroundColor: theme.line }]} />}
+      {!first && <View style={[styles.separator, { backgroundColor: theme.borderSubtle }]} />}
       <View style={styles.text}>
-        <Text style={[styles.title, { color: theme.ink }]}>{event.title}</Text>
-        <Text style={[styles.date, { color: theme.soft }]}>{date}</Text>
+        <Text style={[styles.title, { color: theme.textPrimary }]}>{event.title}</Text>
+        <Text style={[styles.date, { color: theme.textSecondary }]}>{date}</Text>
       </View>
       {status === 'today' ? (
-        <Text style={[styles.title, { color: countColor }]}>今天</Text>
+        <Text style={[styles.title, { color: theme.accentText }]}>今天</Text>
       ) : (
         <View style={styles.count}>
-          <Text style={[styles.unit, { color: theme.soft }]}>{status === 'past' ? '已過' : '還有'}</Text>
+          <Text style={[styles.unit, { color: theme.textSecondary }]}>{status === 'past' ? '已過' : '還有'}</Text>
           <Text style={[styles.number, { color: countColor }]}>{days}</Text>
-          <Text style={[styles.unit, { color: theme.soft }]}>天</Text>
+          <Text style={[styles.unit, { color: theme.textSecondary }]}>天</Text>
         </View>
       )}
     </Pressable>
@@ -55,17 +55,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 16,
-    marginHorizontal: 20,
+    marginHorizontal: 24,
     paddingVertical: 13,
     paddingHorizontal: 17,
     borderLeftWidth: 1,
     borderRightWidth: 1,
   },
-  first: { borderTopWidth: 1, borderTopLeftRadius: cardRadius, borderTopRightRadius: cardRadius },
+  first: { borderTopWidth: 1, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
   last: {
     borderBottomWidth: 1,
-    borderBottomLeftRadius: cardRadius,
-    borderBottomRightRadius: cardRadius,
+    borderBottomLeftRadius: 16,
+    borderBottomRightRadius: 16,
   },
   separator: { position: 'absolute', top: 0, left: 17, right: 17, height: 1 },
   text: { flex: 1 },
