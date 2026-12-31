@@ -86,6 +86,7 @@ export function DateCard({ value, today, summary, onChange }: Props) {
           mode="date"
           display="spinner"
           locale="zh-Hant-TW"
+          style={styles.wheel}
           themeVariant={theme.dark ? 'dark' : 'light'}
           onValueChange={(_event, date) => onChange(fromPickerDate(date))}
         />
@@ -216,6 +217,7 @@ const styles = StyleSheet.create({
   monthText: { fontSize: 17, fontWeight: '600', lineHeight: 24 },
   arrows: { flexDirection: 'row' },
   arrow: { alignItems: 'center', justifyContent: 'center', width: 45, height: 44, marginRight: 3 },
+  wheel: { alignSelf: 'center' },
   week: { flexDirection: 'row', paddingHorizontal: 8 },
   weekday: { flex: 1, paddingBottom: 6, fontSize: 12, lineHeight: 18, textAlign: 'center' },
   cell: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 45 },
