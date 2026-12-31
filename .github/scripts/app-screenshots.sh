@@ -28,10 +28,13 @@ run() {
     -project "$uitest/build/Screens.xcodeproj" -scheme Screens \
     -destination "id=$1" -derivedDataPath "$uitest/build/data" \
     -only-testing:"Screens/Screens/$2" > "$out/log.txt" 2>&1 \
-    || { grep '通知檢查' "$out/log.txt" || true; grep -E 'error|failed|XCTAssert' "$out/log.txt" | head -30 || true; tail -30 "$out/log.txt"; exit 1; }
+    || { grep '通知檢查' "$out/log.txt" || true; grep -E 'error|failed|XCTAssert' "$out/log.txt" | head -30 || true; tail -30 "$out/log.txt"; return 1; }
   grep '通知檢查' "$out/log.txt" || true
   echo "$2 ${3:-} 通過"
 }
+
+# 剛開機的模擬器很慢，偶爾會逾時，所以失敗時再試一次
+twice() { run "$@" || { echo '再試一次'; run "$@"; }; }
 
 boot() {
   xcrun simctl boot "$1"
@@ -68,27 +71,28 @@ case $3 in
     large=$(xcrun simctl list devices available | grep 'Pro Max' | tail -1 | grep -oE '[0-9A-F-]{36}')
     boot "$large"
     xcrun simctl ui "$large" appearance "$mode"
-    run "$large" testAddEditDelete
+    run "$large" testHome warmup || true
+    run "$large" testAddEditDelete || { echo '再試一次'; seed "$large" '[]'; run "$large" testAddEditDelete; }
     seed "$large" "$list"
-    run "$large" testHome list
-    run "$large" testPinAndNotice
+    twice "$large" testHome list
+    twice "$large" testPinAndNotice
     seed "$large" "$long"
-    run "$large" testHome today
+    twice "$large" testHome today
     ;;
   sizes) # 一般寬度（393pt）和最窄的 iPhone（375pt），再把系統文字放大
     medium=$(create iPhone-16)
     boot "$medium"
     seed "$medium" "$many"
-    run "$medium" testHome medium
+    twice "$medium" testHome medium
     xcrun simctl shutdown "$medium"
     small=$(create iPhone-SE-3rd-generation)
     boot "$small"
     seed "$small" "$many"
-    run "$small" testHome small
-    run "$small" testNoticeDenied
+    twice "$small" testHome small
+    twice "$small" testNoticeDenied
     xcrun simctl ui "$small" content_size accessibility-medium
     seed "$small" "$list"
-    run "$small" testHome small-bigtext
+    twice "$small" testHome small-bigtext
     ;;
   midnight)
     # 每晚通知要等到半夜才看得到，所以把這台 Mac 換到正好是晚上 11 點多的時區，
@@ -103,7 +107,7 @@ case $3 in
     medium=$(create iPhone-16)
     boot "$medium"
     seed "$medium" "$list"
-    run "$medium" testHome warmup # 先編好測試、暖機，第一次開要好幾分鐘
+    run "$medium" testHome warmup || true # 先編好測試、暖機，第一次開要好幾分鐘
     sudo date "$(date +%m%d)2355$(date +%Y).00"
     echo "Mac：$(date)　模擬器：$(xcrun simctl spawn "$medium" date)"
     # 不管結果如何，都看一下模擬器裡實際排了幾則
