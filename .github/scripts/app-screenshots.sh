@@ -1,6 +1,6 @@
 #!/bin/bash
 # 在 iPhone 模擬器打開 App，自動操作一遍（app/uitest/Screens.swift），淺色和深色都拍照。
-# 用法：app-screenshots.sh <App 路徑> <輸出資料夾>
+# 用法：app-screenshots.sh <App 路徑> <輸出資料夾> <main|sizes|midnight>
 set -euo pipefail
 mkdir -p "$2"
 app=$(cd "$1" && pwd) out=$(cd "$2" && pwd)
@@ -24,17 +24,29 @@ ruby "$uitest/make-project.rb"
 
 # 用一支模擬器跑一個測試。用法：run <模擬器> <測試> [圖檔名稱]
 run() {
+  # 測試要換淺色或深色時會留下 appearance 這個檔案，換好就刪掉
+  while true; do
+    if [[ -s "$out/appearance" ]]; then
+      xcrun simctl ui "$1" appearance "$(cat "$out/appearance")" && rm -f "$out/appearance"
+    fi
+    sleep 0.2
+  done &
+  local watcher=$!
   TEST_RUNNER_SHOTS="$out" TEST_RUNNER_NAME="${3:-}" xcodebuild test \
     -project "$uitest/build/Screens.xcodeproj" -scheme Screens \
     -destination "id=$1" -derivedDataPath "$uitest/build/data" \
     -only-testing:"Screens/Screens/$2" > "$out/log.txt" 2>&1 \
-    || { grep -E 'error|failed|XCTAssert' "$out/log.txt" | head -30; tail -30 "$out/log.txt"; exit 1; }
+    || { grep -E 'error|failed|XCTAssert' "$out/log.txt" | head -30; tail -30 "$out/log.txt"; kill $watcher; exit 1; }
+  kill $watcher
+  grep '通知內容' "$out/log.txt" || true
   echo "$2 ${3:-} 通過"
 }
 
 boot() {
   xcrun simctl boot "$1"
   xcrun simctl bootstatus "$1" -b > /dev/null
+  # 不要跳出鍵盤的滑行輸入教學，會擋住打字
+  xcrun simctl spawn "$1" defaults write com.apple.keyboard.preferences DidShowContinuousPathIntroduction -bool true
   xcrun simctl install "$1" "$app"
 }
 
@@ -56,22 +68,48 @@ list='[["全家去旅行",36,false],["開學",48,false],["結婚紀念日",-2000
 long='[["等了好久終於要跟大學同學一起去北海道看雪吃螃蟹泡溫泉順便慶祝認識二十週年的旅行",0,false],["孩子滿三十歲的那一天",10775,false]]'
 many='[["孩子滿三十歲的那一天要一起吃飯",10775,false]]'
 
-large=$(xcrun simctl list devices available | grep 'Pro Max' | tail -1 | grep -oE '[0-9A-F-]{36}')
-boot "$large"
-run "$large" testAddEditDelete
-seed "$large" "$list"; run "$large" testHome list
-seed "$large" "$long"; run "$large" testHome today
-xcrun simctl shutdown "$large"
+create() { xcrun simctl create "$1" "com.apple.CoreSimulator.SimDeviceType.$1"; }
 
-# 一般寬度的 iPhone（393pt）
-medium=$(xcrun simctl create medium com.apple.CoreSimulator.SimDeviceType.iPhone-16)
-boot "$medium"
-seed "$medium" "$many"; run "$medium" testHome medium
-xcrun simctl shutdown "$medium"
-
-# 最窄的 iPhone，再把系統文字放大
-small=$(xcrun simctl create small com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation)
-boot "$small"
-seed "$small" "$many"; run "$small" testHome small
-xcrun simctl ui "$small" content_size accessibility-medium
-seed "$small" "$list"; run "$small" testHome small-bigtext
+case $3 in
+  main) # 最寬的 iPhone（440pt）：完整操作一遍，淺色和深色都拍
+    large=$(xcrun simctl list devices available | grep 'Pro Max' | tail -1 | grep -oE '[0-9A-F-]{36}')
+    boot "$large"
+    run "$large" testAddEditDelete
+    seed "$large" "$list"
+    run "$large" testHome list
+    run "$large" testPinAndNotice
+    seed "$large" "$long"
+    run "$large" testHome today
+    ;;
+  sizes) # 一般寬度（393pt）和最窄的 iPhone（375pt），再把系統文字放大
+    medium=$(create iPhone-16)
+    boot "$medium"
+    seed "$medium" "$many"
+    run "$medium" testHome medium
+    xcrun simctl shutdown "$medium"
+    small=$(create iPhone-SE-3rd-generation)
+    boot "$small"
+    seed "$small" "$many"
+    run "$small" testHome small
+    run "$small" testNoticeDenied
+    xcrun simctl ui "$small" content_size accessibility-medium
+    seed "$small" "$list"
+    run "$small" testHome small-bigtext
+    ;;
+  midnight)
+    # 每晚通知要等到半夜才看得到，所以把這台 Mac 換到正好是晚上 11 點多的時區，
+    # 再把時鐘往前撥到 23:57，然後真的等到 12 點。這台 Mac 用完就丟，不用還原。
+    [[ -n ${GITHUB_ACTIONS:-} ]] || { echo '只在 GitHub 上跑，不要動自己 Mac 的時鐘'; exit 1; }
+    while (( 10#$(date +%M) >= 55 )); do sleep 10; done
+    offset=$((23 - 10#$(date -u +%H)))
+    (( offset <= 12 )) || offset=$((offset - 24))
+    (( offset > 0 )) && zone="Etc/GMT-$offset" || zone="Etc/GMT+$((-offset))"
+    sudo ln -sf "/var/db/timezone/zoneinfo/$zone" /etc/localtime
+    sudo systemsetup -setusingnetworktime off > /dev/null 2>&1 || true
+    medium=$(create iPhone-16)
+    boot "$medium"
+    seed "$medium" "$list"
+    sudo date "$(date +%m%d)2357$(date +%Y).00"
+    run "$medium" testMidnight
+    ;;
+esac

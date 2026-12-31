@@ -27,6 +27,7 @@ jest.mock('react-native-google-mobile-ads', () => {
   };
 });
 jest.mock('expo-iap', () => mockStore);
+jest.mock('expo-notifications', () => mockNotices);
 
 // 測試裡用這兩個假裝 Google 和 Apple 的回應
 const mockAds = {
@@ -48,4 +49,21 @@ const mockStore = {
   finishTransaction: jest.fn(async () => undefined),
   syncIOS: jest.fn(async () => true),
   purchaseUpdatedListener: jest.fn((_listener: (purchase: object) => void) => ({ remove: jest.fn() })),
+};
+
+// 假裝 iPhone 的通知中心，記得排了哪些
+const mockPending = new Map<string, object>();
+const mockNotices = {
+  __esModule: true,
+  IosAuthorizationStatus: { PROVISIONAL: 3 },
+  SchedulableTriggerInputTypes: { CALENDAR: 'calendar' },
+  setNotificationHandler: jest.fn(),
+  getPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  getAllScheduledNotificationsAsync: jest.fn(async () => [...mockPending.values()]),
+  scheduleNotificationAsync: jest.fn(async (request: { identifier: string }) => {
+    mockPending.set(request.identifier, request);
+    return request.identifier;
+  }),
+  cancelScheduledNotificationAsync: jest.fn(async (id: string) => void mockPending.delete(id)),
 };

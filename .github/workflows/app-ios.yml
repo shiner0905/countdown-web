@@ -35,8 +35,10 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: 換一個有夏令時間的時區再測一次
+        run: TZ=America/New_York npm test
 
-  simulator:
+  build:
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -64,10 +66,34 @@ jobs:
             -derivedDataPath build ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 \
             || { grep -E 'error:|error ' build.log | head -40; tail -40 build.log; exit 1; }
           tail -3 build.log
-      - name: 在模擬器打開並拍照
-        run: ../.github/scripts/app-screenshots.sh ios/build/Build/Products/Release-iphonesimulator/app.app shots
+      - run: tar -czf app.tgz -C ios/build/Build/Products/Release-iphonesimulator app.app
+      - uses: actions/upload-artifact@v6
+        with:
+          name: app
+          path: app/app.tgz
+
+  # 三台 Mac 同時跑，比較快
+  simulator:
+    needs: build
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [main, sizes, midnight]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: app
+          path: app
+      - name: 選最新的 Xcode 26
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | grep -v beta | sort -V | tail -1)"
+      - run: tar -xzf app.tgz
+      - name: 在模擬器操作並拍照
+        run: ../.github/scripts/app-screenshots.sh app.app shots ${{ matrix.part }}
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.part }}
           path: app/shots

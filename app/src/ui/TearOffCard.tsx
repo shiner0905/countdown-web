@@ -1,11 +1,18 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { formatDate, type Countdown } from '../core';
-import { useTheme } from '../theme/colors';
+import { onAccent, useTheme } from '../theme/colors';
 import { describeCount } from './describeCount';
+import { Icon } from './Icon';
 
-/** 主畫面那張撕曆卡片：離今天最近的倒數日。 */
-export function TearOffCard({ countdown, onEdit }: { countdown: Countdown; onEdit: () => void }) {
+/** 主畫面那張撕曆卡片：置頂的，或離今天最近的倒數日。 */
+interface Props {
+  countdown: Countdown;
+  pinned: boolean;
+  onEdit: () => void;
+}
+
+export function TearOffCard({ countdown, pinned, onEdit }: Props) {
   const theme = useTheme();
   const { width, baseSize } = useCardSize();
   const { event, status, days, targetDate } = countdown;
@@ -14,7 +21,12 @@ export function TearOffCard({ countdown, onEdit }: { countdown: Countdown; onEdi
   const date = `${formatDate(targetDate)}${event.repeatsYearly ? '，每年' : ''}`;
 
   return (
-    <Sheet onPress={onEdit} label={`${event.title}，${describeCount(countdown)}，${date}`} hint="修改">
+    <Sheet
+      onPress={onEdit}
+      label={`${pinned ? '置頂，' : ''}${event.title}，${describeCount(countdown)}，${date}`}
+      hint="修改"
+      pinned={pinned}
+    >
       <Text style={[styles.title, { color: theme.textPrimary }]}>{event.title}</Text>
       {status === 'today' ? (
         <Text
@@ -78,10 +90,11 @@ interface SheetProps {
   onPress: () => void;
   label: string;
   hint?: string;
+  pinned?: boolean;
   children: ReactNode;
 }
 
-function Sheet({ onPress, label, hint, children }: SheetProps) {
+function Sheet({ onPress, label, hint, pinned, children }: SheetProps) {
   const theme = useTheme();
   const { width } = useCardSize();
   return (
@@ -98,7 +111,16 @@ function Sheet({ onPress, label, hint, children }: SheetProps) {
       {/* 下面還疊著兩張紙 */}
       <View style={[styles.paper, styles.lowerPaper, { backgroundColor: theme.stack[1] }]} />
       <View style={[styles.paper, styles.upperPaper, { backgroundColor: theme.stack[0] }]} />
-      <View style={[styles.binding, { backgroundColor: theme.accentBinding }]} />
+      <View style={[styles.binding, { backgroundColor: theme.accentBinding }]}>
+        {pinned && (
+          <>
+            <Icon name="pin.fill" size={12} color={onAccent} />
+            <Text style={styles.pinned} maxFontSizeMultiplier={1.2}>
+              置頂
+            </Text>
+          </>
+        )}
+      </View>
       <View style={[styles.page, { backgroundColor: theme.surfaceCard }]}>
         <TearLine width={width} color={theme.borderTearLine} />
         {children}
@@ -123,7 +145,17 @@ const styles = StyleSheet.create({
   paper: { position: 'absolute', height: 40, borderRadius: 16 },
   upperPaper: { bottom: -4, left: 3, right: 3 },
   lowerPaper: { bottom: -8, left: 6, right: 6 },
-  binding: { height: 28, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
+  binding: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 4,
+    height: 28,
+    paddingHorizontal: 16,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+  },
+  pinned: { color: onAccent, fontSize: 13, fontWeight: '600' },
   page: {
     alignItems: 'center',
     paddingVertical: 32,

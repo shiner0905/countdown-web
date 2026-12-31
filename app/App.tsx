@@ -8,6 +8,9 @@ import { EmptyCard, TearOffCard } from './src/ui/TearOffCard';
 import { CountdownRow } from './src/ui/CountdownRow';
 import { EventForm } from './src/ui/EventForm';
 import { Icon } from './src/ui/Icon';
+import { NoticeCard } from './src/ui/NoticeCard';
+import { useMidnightNotice } from './src/notifications/useMidnightNotice';
+import { optionsOf } from './src/platform/settingsStorage';
 import { onAccent, useTheme } from './src/theme/colors';
 import { useEvents } from './src/ui/useEvents';
 import { useToday } from './src/ui/useToday';
@@ -27,7 +30,15 @@ function Home() {
   const theme = useTheme();
   const insets = useSafeAreaInsets(); // 瀏海和底部橫條的空間
   const today = useToday();
-  const { status, events, saveFailed, retry, add, update, remove } = useEvents();
+  const { status, events, saveFailed, retry, settings, add, update, remove, setMidnightNotice } =
+    useEvents();
+  const notice = useMidnightNotice({
+    ready: status === 'ready',
+    events,
+    settings,
+    today,
+    setEnabled: setMidnightNotice,
+  });
   // null：表單沒開；'new'：新增；其他：正在修改的那一筆
   const [editing, setEditing] = useState<CountdownEvent | 'new' | null>(null);
   const [bannerShown, setBannerShown] = useState(false);
@@ -51,8 +62,11 @@ function Home() {
   }
 
   const { upcoming, past } = groupCountdowns(events, today);
-  // 最近的一筆放大顯示；全部都過了，就放最近過去的那筆
-  const [main, ...rest] = [...upcoming, ...past];
+  const all = [...upcoming, ...past];
+  // 放大顯示的那筆：有置頂就放置頂的，沒有就放最近的（全部都過了，就放最近過去的）
+  const pinned = all.find(({ event }) => event.id === settings.pinnedId);
+  const main = pinned ?? all[0];
+  const rest = all.filter((item) => item !== main);
   const sections = [
     { title: '接下來', data: rest.filter((item) => item.status !== 'past') },
     { title: '已經過了', data: rest.filter((item) => item.status === 'past') },
@@ -91,7 +105,10 @@ function Home() {
               <Button title="新增" plus onPress={() => setEditing('new')} />
             </View>
             {main ? (
-              <TearOffCard countdown={main} onEdit={() => setEditing(main.event)} />
+              <TearOffCard
+                countdown={main}
+                pinned={main === pinned}
+                onEdit={() => setEditing(main.event)} />
             ) : (
               <EmptyCard onAdd={() => setEditing('new')} />
             )}
@@ -109,6 +126,11 @@ function Home() {
         ListFooterComponentStyle={styles.footer}
         ListFooterComponent={
           <>
+            {main && (
+              <View style={styles.notice}>
+                <NoticeCard {...notice} onToggle={notice.toggle} />
+              </View>
+            )}
             <RemoveAdsSection />
             <View style={styles.note}>
               <Icon name="lock" size={14} color={theme.textMuted} />
@@ -126,10 +148,12 @@ function Home() {
         <EventForm
           event={editing === 'new' ? undefined : editing}
           today={today}
+          options={editing === 'new' ? { pinned: false, inNotice: true } : optionsOf(settings, editing.id)}
+          pinnedTitle={editing === pinned?.event ? undefined : pinned?.event.title}
           onClose={close}
-          onSave={(draft) => {
-            if (editing === 'new') add(draft);
-            else update(editing.id, draft);
+          onSave={(draft, options) => {
+            if (editing === 'new') add(draft, options);
+            else update(editing.id, draft, options);
             close();
           }}
           onDelete={() => {
@@ -200,6 +224,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     lineHeight: 28,
   },
+  notice: { flexGrow: 1 },
   footer: { flexGrow: 1, justifyContent: 'flex-end' },
   note: {
     flexDirection: 'row',

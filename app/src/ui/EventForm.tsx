@@ -5,7 +5,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   TextInput,
   View,
@@ -20,30 +19,36 @@ import {
 import { DateCard } from './DateCard';
 import { describeCount } from './describeCount';
 import { Icon } from './Icon';
+import { SwitchRow } from './SwitchRow';
+import type { EventOptions } from '../platform/settingsStorage';
 import { useTheme } from '../theme/colors';
 
 interface Props {
   /** 有給就是修改，沒給就是新增 */
   event?: CountdownEvent;
   today: string;
-  onSave: (draft: EventDraft) => void;
+  options: EventOptions;
+  /** 現在置頂的是別的哪一筆 */
+  pinnedTitle?: string;
+  onSave: (draft: EventDraft, options: EventOptions) => void;
   onDelete: () => void;
   onClose: () => void;
 }
 
 /** 新增和修改的表單。用 iPhone 內建的卡片樣式，往下滑也能關掉。 */
-export function EventForm({ event, today, onSave, onDelete, onClose }: Props) {
+export function EventForm({ event, today, pinnedTitle, onSave, onDelete, onClose, ...rest }: Props) {
   const theme = useTheme();
   const isNew = !event;
   const [draft, setDraft] = useState<EventDraft>(
     event ?? { title: '', date: today, repeatsYearly: false },
   );
+  const [options, setOptions] = useState(rest.options);
   const change = (part: Partial<EventDraft>) => setDraft((current) => ({ ...current, ...part }));
 
   const nameless = draft.title.trim() === ''; // 沒有名稱就不能存
 
   const submit = () => {
-    if (Object.keys(validateDraft(draft)).length === 0) onSave(draft);
+    if (Object.keys(validateDraft(draft)).length === 0) onSave(draft, options);
   };
 
   const confirmDelete = () =>
@@ -98,6 +103,7 @@ export function EventForm({ event, today, onSave, onDelete, onClose }: Props) {
             maxLength={MAX_TITLE_LENGTH}
             autoFocus={isNew} // 修改時不搶焦點，免得鍵盤跳出來擋住畫面
             returnKeyType="done"
+            selectionColor={theme.accentPrimary}
             style={[styles.input, { color: theme.textPrimary }]}
           />
           {draft.title !== '' && (
@@ -119,16 +125,32 @@ export function EventForm({ event, today, onSave, onDelete, onClose }: Props) {
           onChange={(date) => change({ date })}
         />
 
-        <View style={[styles.repeat, card]}>
-          <View style={styles.repeatText}>
-            <Text style={[styles.label, { color: theme.textPrimary }]}>每年重複</Text>
-            <Text style={[styles.hint, { color: theme.textSecondary }]}>例如生日和紀念日</Text>
-          </View>
-          <Switch
-            accessibilityLabel="每年重複"
+        <View style={[styles.card, card]}>
+          <SwitchRow
+            title="每年重複"
+            hint="例如生日和紀念日"
             value={draft.repeatsYearly}
-            onValueChange={(repeatsYearly) => change({ repeatsYearly })}
-            trackColor={{ true: theme.accentPrimary }}
+            onChange={(repeatsYearly) => change({ repeatsYearly })}
+          />
+        </View>
+
+        <View style={[styles.card, card]}>
+          <SwitchRow
+            title="置頂"
+            hint={
+              pinnedTitle && !options.pinned
+                ? `固定放在大日曆卡上，會換掉「${pinnedTitle}」`
+                : '固定放在大日曆卡上'
+            }
+            value={options.pinned}
+            onChange={(pinned) => setOptions({ ...options, pinned })}
+          />
+          <View style={[styles.separator, { backgroundColor: theme.borderSubtle }]} />
+          <SwitchRow
+            title="列入每晚通知"
+            hint="每晚 12 點的通知會列出這一筆"
+            value={options.inNotice}
+            onChange={(inNotice) => setOptions({ ...options, inNotice })}
           />
         </View>
 
@@ -164,19 +186,9 @@ const styles = StyleSheet.create({
   field: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 14 },
   input: { flex: 1, minHeight: 50, paddingLeft: 16, fontSize: 17 },
   clear: { alignItems: 'center', justifyContent: 'center', width: 46, height: 44 },
-  repeat: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 16,
-    marginTop: 18,
-    padding: 16,
-    borderWidth: 1,
-    borderRadius: 16,
-  },
-  repeatText: { flex: 1 },
+  card: { marginTop: 18, borderWidth: 1, borderRadius: 16 },
+  separator: { height: 1, marginHorizontal: 16 },
   label: { fontSize: 16, fontWeight: '600', lineHeight: 24 },
-  hint: { marginTop: 2, fontSize: 13, lineHeight: 19 },
   delete: {
     alignItems: 'center',
     justifyContent: 'center',

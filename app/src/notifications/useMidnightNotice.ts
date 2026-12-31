@@ -1,0 +1,56 @@
+import { useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import type { CountdownEvent, DateString } from '../core';
+import type { Settings } from '../platform/settingsStorage';
+import { planNotices } from './plan';
+import { askToNotify, canNotify, syncNotices } from './schedule';
+
+interface Options {
+  ready: boolean;
+  events: CountdownEvent[];
+  settings: Settings;
+  today: DateString;
+  setEnabled: (enabled: boolean) => void;
+}
+
+/** 每晚 12 點的通知：資料、開關、日期一變，或回到 App 時就重排一次。 */
+export function useMidnightNotice({ ready, events, settings, today, setEnabled }: Options) {
+  const { midnightNotice: enabled, mutedIds } = settings;
+  // 想打開，但 iPhone 的通知是關著的
+  const [blocked, setBlocked] = useState(false);
+
+  const refresh = async () => {
+    const wanted = enabled || blocked;
+    const allowed = wanted && (await canNotify());
+    setBlocked(wanted && !allowed);
+    // 到系統設定打開通知再回來，就接著完成剛才想做的事
+    if (allowed && !enabled) setEnabled(true);
+    await syncNotices(allowed ? planNotices(events, mutedIds, today) : []);
+  };
+  const latest = useRef(refresh);
+  useEffect(() => {
+    latest.current = refresh;
+  });
+
+  useEffect(() => {
+    if (ready) void latest.current().catch(() => {});
+  }, [ready, enabled, events, mutedIds, today]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void latest.current().catch(() => {});
+    });
+    return () => subscription.remove();
+  }, [ready]);
+
+  return {
+    on: enabled && !blocked,
+    blocked,
+    toggle: async (next: boolean) => {
+      const allowed = next && (await askToNotify());
+      setBlocked(next && !allowed);
+      setEnabled(allowed);
+    },
+  };
+}
