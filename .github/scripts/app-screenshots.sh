@@ -28,7 +28,7 @@ run() {
     -project "$uitest/build/Screens.xcodeproj" -scheme Screens \
     -destination "id=$1" -derivedDataPath "$uitest/build/data" \
     -only-testing:"Screens/Screens/$2" > "$out/log.txt" 2>&1 \
-    || { grep '通知檢查' "$out/log.txt"; grep -E 'error|failed|XCTAssert' "$out/log.txt" | head -30; tail -30 "$out/log.txt"; exit 1; }
+    || { grep '通知檢查' "$out/log.txt" || true; grep -E 'error|failed|XCTAssert' "$out/log.txt" | head -30 || true; tail -30 "$out/log.txt"; exit 1; }
   grep '通知檢查' "$out/log.txt" || true
   echo "$2 ${3:-} 通過"
 }
