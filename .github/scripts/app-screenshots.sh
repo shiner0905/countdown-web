@@ -102,6 +102,20 @@ case $3 in
     seed "$small" "$list"
     steady "$small" testHome small-bigtext
     ;;
+  trace*)
+    small=$(create iPhone-SE-3rd-generation)
+    boot "$small"
+    run "$small" testHome warmup || true
+    for i in $(seq 1 22); do
+      xcrun simctl uninstall "$small" $id
+      xcrun simctl install "$small" "$app"
+      seed "$small" "$many"
+      echo "第 $i 次"
+      run "$small" testTraceSwitch || true
+      grep -E 'Synthesize|Tap ' "$out/log.txt" | head -4
+      xcrun simctl spawn "$small" log show --last 70s --style compact --predicate 'eventMessage CONTAINS "診斷："' 2>/dev/null | cut -c12-200 || true
+    done
+    ;;
   denied) # 不允許通知：重裝三次從頭拒絕，再重開五次。偶爾才出現的問題要重複才抓得到，所以不重試
     small=$(create iPhone-SE-3rd-generation)
     boot "$small"

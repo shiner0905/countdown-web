@@ -23,6 +23,7 @@ export function useMidnightNotice({ ready, events, settings, today, setEnabled }
   const waiting = useRef(false);
 
   const refresh = async () => {
+    console.error('診斷：refresh', enabled, waiting.current);
     const wanted = enabled || waiting.current;
     const allowed = wanted && (await canNotify());
     if (wanted) setBlocked(!allowed);
@@ -54,9 +55,14 @@ export function useMidnightNotice({ ready, events, settings, today, setEnabled }
     on: enabled && !blocked,
     blocked,
     toggle: async (next: boolean) => {
+      console.error('診斷：toggle', next);
       waiting.current = next;
       // iPhone 偶爾會回錯誤而不是「不允許」。當成還沒允許，開關彈回去時才有說明
-      const allowed = next && (await askToNotify().catch(() => false));
+      const allowed = next && (await askToNotify().catch((e) => {
+        console.error('診斷：詢問出錯', String(e));
+        return false;
+      }));
+      console.error('診斷：詢問結果', allowed);
       waiting.current = next && !allowed;
       setBlocked(waiting.current);
       setEnabled(allowed);

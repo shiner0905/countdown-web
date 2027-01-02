@@ -140,6 +140,25 @@ final class Screens: XCTestCase {
     shoot("notice-on")
   }
 
+  func testTraceSwitch() {
+    let notice = app.switches["每晚 12 點通知"].firstMatch
+    for _ in 0..<5 where !notice.isHittable { app.swipeUp() }
+    let before = notice.frame
+    notice.tap()
+    let button = springboard.alerts.firstMatch.buttons
+      .matching(NSPredicate(format: "label BEGINSWITH %@", "Don")).firstMatch
+    let asked = button.waitForExistence(timeout: 8)
+    if asked { button.tap() }
+    let explained = app.buttons["打開設定"].waitForExistence(timeout: 6)
+    print("檢查：\(explained ? "對" : "沒說明") 有詢問 \(asked) 位置 \(before) 後來 \(notice.frame)")
+    if !explained {
+      notice.tap()
+      let asked2 = button.waitForExistence(timeout: 8)
+      if asked2 { button.tap() }
+      print("檢查：再按一次 有詢問 \(asked2) 說明 \(app.buttons["打開設定"].waitForExistence(timeout: 6))")
+    }
+  }
+
   /// 不允許通知時，開關會彈回去並說明怎麼打開
   func testNoticeDenied() {
     turnOnNotice(answer: "Don")

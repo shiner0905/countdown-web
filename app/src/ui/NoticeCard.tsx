@@ -11,6 +11,7 @@ interface Props {
 /** 每晚通知的總開關，放在清單下面 */
 export function NoticeCard({ on, blocked, onToggle }: Props) {
   const theme = useTheme();
+  console.error('診斷：畫通知卡', on, blocked);
   return (
     <View
       style={[styles.card, { backgroundColor: theme.surfaceCard, borderColor: theme.borderSubtle }]}

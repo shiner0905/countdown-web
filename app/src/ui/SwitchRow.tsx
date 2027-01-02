@@ -12,7 +12,7 @@ interface Props {
 export function SwitchRow({ title, hint, value, onChange }: Props) {
   const theme = useTheme();
   return (
-    <View style={styles.row}>
+    <View style={styles.row} onLayout={(e) => console.error('診斷：那一列', JSON.stringify(e.nativeEvent.layout))}>
       <View style={styles.text}>
         <Text style={[styles.title, { color: theme.textPrimary }]}>{title}</Text>
         <Text style={[styles.hint, { color: theme.textSecondary }]}>{hint}</Text>
@@ -21,7 +21,11 @@ export function SwitchRow({ title, hint, value, onChange }: Props) {
         accessibilityLabel={title}
         accessibilityHint={hint}
         value={value}
-        onValueChange={onChange}
+        onValueChange={(v) => {
+          console.error('診斷：開關變', v);
+          onChange(v);
+        }}
+        onLayout={() => console.error('診斷：開關擺好')}
         trackColor={{ true: theme.accentPrimary }}
       />
     </View>
