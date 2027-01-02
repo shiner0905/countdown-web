@@ -82,8 +82,10 @@ case $3 in
   sizes) # 一般寬度（393pt）和最窄的 iPhone（375pt），再把系統文字放大
     medium=$(create iPhone-16)
     boot "$medium"
-    seed "$medium" "$many"
+    seed "$medium" '[["爸媽結婚紀念日",365,false]]'
     twice "$medium" testHome medium
+    seed "$medium" '[["小學畢業",1638,false]]'
+    twice "$medium" testHome medium-4digits
     xcrun simctl shutdown "$medium"
     small=$(create iPhone-SE-3rd-generation)
     boot "$small"

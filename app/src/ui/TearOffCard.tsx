@@ -14,10 +14,10 @@ interface Props {
 
 export function TearOffCard({ countdown, pinned, onEdit }: Props) {
   const theme = useTheme();
-  const { width, baseSize } = useCardSize();
+  const { width, maxNumber, todaySize } = useCardSize();
   const { event, status, days, targetDate } = countdown;
   // 位數多就縮小。78 是左右「還有」「天」和間距佔的寬度，0.66 是一個數字的寬度比例。
-  const numberSize = Math.min(baseSize, (width - 48 - 78) / (String(days).length * 0.66));
+  const numberSize = Math.min(maxNumber, (width - 48 - 78) / (String(days).length * 0.66));
   const date = `${formatDate(targetDate)}${event.repeatsYearly ? '，每年' : ''}`;
 
   return (
@@ -34,7 +34,7 @@ export function TearOffCard({ countdown, pinned, onEdit }: Props) {
         <Text
           style={[
             styles.number,
-            { color: theme.accentNumber, fontSize: baseSize * 0.6, lineHeight: baseSize },
+            { color: theme.accentNumber, fontSize: todaySize, lineHeight: todaySize * 1.65 },
           ]}
           maxFontSizeMultiplier={1}
         >
@@ -79,12 +79,16 @@ export function EmptyCard({ onAdd }: { onAdd: () => void }) {
   );
 }
 
-/** 卡片寬度，和這支手機上最大的數字：窄的 iPhone 是 108，最寬的是 120 */
+/**
+ * 卡片寬度和字級，都跟著螢幕寬度走。
+ * 大數字照設計圖：440 寬的 iPhone 是 170（規格寫 108 到 120，後來決定用圖上的大小）。
+ */
 function useCardSize() {
   const screen = useWindowDimensions().width;
   return {
     width: Math.min(420, screen - 48),
-    baseSize: Math.min(120, Math.max(108, (screen * 120) / 440)),
+    maxNumber: Math.min(170, (screen * 170) / 440),
+    todaySize: Math.min(72, Math.max(65, (screen * 72) / 440)), // 四個中文字排成一行
   };
 }
 
