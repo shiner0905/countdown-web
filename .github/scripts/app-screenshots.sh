@@ -107,6 +107,24 @@ case $3 in
     done
     run "$small" testNoticeDeniedAgain
     ;;
+  typing)
+    mode=dark
+    large=$(xcrun simctl list devices available | grep 'Pro Max' | tail -1 | grep -oE '[0-9A-F-]{36}')
+    boot "$large"
+    run "$large" testDiagnoseTyping || true
+    grep '診斷' "$out/log.txt"
+    ;;
+  switch)
+    small=$(create iPhone-SE-3rd-generation)
+    boot "$small"
+    for n in 1 2 3 4; do
+      xcrun simctl uninstall "$small" $id
+      xcrun simctl install "$small" "$app"
+      seed "$small" "$many"
+      run "$small" testDiagnoseSwitch || true
+      echo "== 第 $n 次重裝"; grep -E '診斷|Tap |Synthesize|interrupt' "$out/log.txt" | head -80
+    done
+    ;;
   midnight)
     # 每晚通知要等到半夜才看得到，所以把這台 Mac 換到正好是晚上 11 點多的時區，
     # 再把時鐘往前撥到 23:55，然後真的等到 12 點。這台 Mac 用完就丟，不用還原。

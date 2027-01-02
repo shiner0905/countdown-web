@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingTop: 28,
+    paddingTop: 16,
     paddingHorizontal: 24,
   },
   noteText: { flexShrink: 1, fontSize: 13, lineHeight: 20 },

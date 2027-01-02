@@ -96,7 +96,7 @@ function TextButton({ title, onPress, disabled }: TextButtonProps) {
 }
 
 const styles = StyleSheet.create({
-  card: { alignItems: 'center', gap: 10, paddingTop: 44, paddingHorizontal: 24 },
+  card: { alignItems: 'center', gap: 10, paddingTop: 28, paddingHorizontal: 24 },
   text: { fontSize: 14, lineHeight: 21, textAlign: 'center' },
   button: {
     alignItems: 'center',
