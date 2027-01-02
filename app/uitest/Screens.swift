@@ -164,52 +164,6 @@ final class Screens: XCTestCase {
     print("通知檢查：\(notice.label)")
   }
 
-  /// 診斷：同樣的字打進 App 和系統的「設定」，看是誰掉字
-  func testDiagnoseTyping() {
-    let text = "泰國旅行 2027"
-    tap("新增")
-    let name = app.textFields["名稱"]
-    XCTAssert(name.waitForExistence(timeout: 10))
-    for i in 1...6 {
-      name.tap()
-      name.typeText(text)
-      Thread.sleep(forTimeInterval: 1)
-      print("診斷：App 第\(i)次「\(name.value as? String ?? "")」")
-      if app.buttons["清除名稱"].exists { app.buttons["清除名稱"].tap() }
-    }
-    let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
-    settings.launchArguments = app.launchArguments
-    settings.launch()
-    var field = settings.searchFields.firstMatch
-    if !field.waitForExistence(timeout: 5) { settings.swipeDown(); field = settings.searchFields.firstMatch }
-    for i in 1...6 {
-      field.tap()
-      field.typeText(text)
-      Thread.sleep(forTimeInterval: 1)
-      print("診斷：設定 第\(i)次「\(field.value as? String ?? "")」")
-      let clear = field.buttons.firstMatch
-      if clear.exists { clear.tap() }
-    }
-  }
-
-  /// 診斷：每次按開關後發生了什麼
-  func testDiagnoseSwitch() {
-    for i in 1...4 {
-      let notice = app.switches["每晚 12 點通知"].firstMatch
-      for _ in 0..<5 where !notice.isHittable { app.swipeUp() }
-      print("診斷：第\(i)次，按之前 \(notice.frame)")
-      notice.tap()
-      let asked = springboard.alerts.firstMatch.waitForExistence(timeout: 8)
-      if asked { springboard.alerts.firstMatch.buttons.element(boundBy: 0).tap() }
-      let explained = app.buttons["打開設定"].waitForExistence(timeout: 8)
-      print("診斷：第\(i)次，詢問 \(asked)，說明 \(explained)，按之後 \(notice.frame)，App 狀態 \(app.state.rawValue)")
-      if !explained { shoot("switch-\(i)") }
-      app.terminate()
-      app.launch()
-      _ = app.staticTexts["倒數日"].waitForExistence(timeout: 30)
-    }
-  }
-
   /// 已經放好資料的主畫面：上半和捲到最下面
   func testHome() {
     let name = env["NAME"]!
