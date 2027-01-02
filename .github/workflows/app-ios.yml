@@ -93,7 +93,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [trace1, trace2, trace3, trace4]
+        part: [trace-noads-1, trace-noads-2, trace-noslot-1, trace-press-1, trace-press-2]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7

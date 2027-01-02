@@ -56,7 +56,8 @@ seed() {
 import datetime, json, sys
 day = lambda n: (datetime.date.today() + datetime.timedelta(n)).isoformat()
 events = [dict(id=str(i), title=t, date=day(n), repeatsYearly=y) for i, (t, n, y) in enumerate(json.loads(sys.argv[2]))]
-json.dump({'countdown-app/events': json.dumps({'version': 1, 'events': events}, ensure_ascii=False)}, open(sys.argv[1], 'w'), ensure_ascii=False)
+import os
+json.dump({'trace/mode': os.environ.get('TRACE_MODE', ''), 'countdown-app/events': json.dumps({'version': 1, 'events': events}, ensure_ascii=False)}, open(sys.argv[1], 'w'), ensure_ascii=False)
 PY
 }
 
@@ -102,7 +103,8 @@ case $3 in
     seed "$small" "$list"
     steady "$small" testHome small-bigtext
     ;;
-  trace*)
+  trace-*)
+    export TRACE_MODE=$(echo "$3" | cut -d- -f2)
     small=$(create iPhone-SE-3rd-generation)
     boot "$small"
     run "$small" testHome warmup || true

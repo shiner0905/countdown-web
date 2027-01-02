@@ -1,4 +1,5 @@
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { trace } from '../trace';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useTheme } from '../theme/colors';
 
 interface Props {
@@ -17,6 +18,19 @@ export function SwitchRow({ title, hint, value, onChange }: Props) {
         <Text style={[styles.title, { color: theme.textPrimary }]}>{title}</Text>
         <Text style={[styles.hint, { color: theme.textSecondary }]}>{hint}</Text>
       </View>
+      {trace.mode === 'press' ? (
+        <Pressable
+          accessibilityRole="switch"
+          accessibilityLabel={title}
+          accessibilityState={{ checked: value }}
+          onPress={() => {
+            console.error('診斷：開關變', !value);
+            onChange(!value);
+          }}
+        >
+          <Switch pointerEvents="none" value={value} trackColor={{ true: theme.accentPrimary }} />
+        </Pressable>
+      ) : (
       <Switch
         accessibilityLabel={title}
         accessibilityHint={hint}
@@ -28,6 +42,7 @@ export function SwitchRow({ title, hint, value, onChange }: Props) {
         onLayout={() => console.error('診斷：開關擺好')}
         trackColor={{ true: theme.accentPrimary }}
       />
+      )}
     </View>
   );
 }

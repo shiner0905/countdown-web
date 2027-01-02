@@ -151,12 +151,6 @@ final class Screens: XCTestCase {
     if asked { button.tap() }
     let explained = app.buttons["打開設定"].waitForExistence(timeout: 6)
     print("檢查：\(explained ? "對" : "沒說明") 有詢問 \(asked) 位置 \(before) 後來 \(notice.frame)")
-    if !explained {
-      notice.tap()
-      let asked2 = button.waitForExistence(timeout: 8)
-      if asked2 { button.tap() }
-      print("檢查：再按一次 有詢問 \(asked2) 說明 \(app.buttons["打開設定"].waitForExistence(timeout: 6))")
-    }
   }
 
   /// 不允許通知時，開關會彈回去並說明怎麼打開
