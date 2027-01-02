@@ -34,8 +34,11 @@ async function open(events: CountdownEvent[], saved?: object) {
   await screen.findByText('倒數日');
 }
 
-const toggle = (label: string, value: boolean) =>
-  fireEvent(screen.getByLabelText(label), 'valueChange', value);
+const toggle = (label: string, value: boolean) => {
+  const control = screen.getByLabelText(label);
+  expect(control.props.accessibilityState.checked).toBe(!value);
+  return fireEvent.press(control);
+};
 
 beforeEach(async () => {
   jest.useFakeTimers({
@@ -110,7 +113,7 @@ describe('總開關', () => {
   test('預設關閉，不會跳出詢問，也不排通知', async () => {
     mock(Notifications.requestPermissionsAsync).mockClear();
     await open([trip]);
-    expect(screen.getByLabelText('每晚 12 點通知').props.value).toBe(false);
+    expect(screen.getByLabelText('每晚 12 點通知').props.accessibilityState.checked).toBe(false);
     expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
     expect(await pending()).toEqual([]);
   });
@@ -158,7 +161,7 @@ describe('總開關', () => {
     await open([trip]);
     await toggle('每晚 12 點通知', true);
     expect(await screen.findByText(/請到「設定」打開/)).toBeTruthy();
-    expect(screen.getByLabelText('每晚 12 點通知').props.value).toBe(false);
+    expect(screen.getByLabelText('每晚 12 點通知').props.accessibilityState.checked).toBe(false);
     await fireEvent.press(screen.getByText('打開設定'));
     expect(settingsPage).toHaveBeenCalled();
 
@@ -168,7 +171,7 @@ describe('總開關', () => {
     });
     await waitFor(async () => expect(await pending()).toHaveLength(33));
     expect(screen.queryByText(/請到「設定」打開/)).toBeNull();
-    expect(screen.getByLabelText('每晚 12 點通知').props.value).toBe(true);
+    expect(screen.getByLabelText('每晚 12 點通知').props.accessibilityState.checked).toBe(true);
   });
 });
 
@@ -178,7 +181,7 @@ test('詢問時 iPhone 回錯誤，也會說明怎麼打開', async () => {
   await open([trip]);
   await toggle('每晚 12 點通知', true);
   expect(await screen.findByText(/請到「設定」打開/)).toBeTruthy();
-  expect(screen.getByLabelText('每晚 12 點通知').props.value).toBe(false);
+  expect(screen.getByLabelText('每晚 12 點通知').props.accessibilityState.checked).toBe(false);
 });
 
 test('詢問視窗關掉時 App 剛好回到前景，拒絕的說明也不會被蓋掉', async () => {
@@ -189,7 +192,7 @@ test('詢問視窗關掉時 App 剛好回到前景，拒絕的說明也不會被
   await open([trip]);
   const notice = screen.getByLabelText('每晚 12 點通知');
   await act(async () => {
-    notice.props.onChange({ nativeEvent: { value: true } });
+    notice.props.onClick({ nativeEvent: {} });
     for (let i = 0; i < 10; i += 1) await Promise.resolve(); // 已經收到拒絕，畫面還沒重畫
     for (const [type, listener] of listen.mock.calls) if (type === 'change') listener('active');
   });

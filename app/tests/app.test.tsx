@@ -56,7 +56,7 @@ test('新增一筆，畫面馬上出現，也存進手機', async () => {
   await fireEvent.press(screen.getByLabelText('下個月'));
   await fireEvent.press(screen.getByLabelText('2027年2月5日 星期五'));
   expect(screen.getByText('還有 36 天')).toBeTruthy();
-  await fireEvent(screen.getByLabelText('每年重複'), 'valueChange', true);
+  await fireEvent.press(screen.getByLabelText('每年重複'));
   await fireEvent.press(screen.getByText('儲存'));
 
   expect(screen.getByLabelText('泰國旅行，還有 36 天，2027年2月5日 星期五，每年')).toBeTruthy();

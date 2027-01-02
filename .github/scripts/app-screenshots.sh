@@ -98,22 +98,22 @@ case $3 in
     boot "$small"
     seed "$small" "$many"
     steady "$small" testHome small
+    steady "$small" testTyping
     xcrun simctl ui "$small" content_size accessibility-medium
     seed "$small" "$list"
     steady "$small" testHome small-bigtext
     ;;
-  denied) # 不允許通知：重裝三次從頭拒絕，再重開五次。偶爾才出現的問題要重複才抓得到，所以不重試
+  denied) # 不允許通知：重裝十次從頭拒絕，再重開五次。偶爾才出現的問題要重複才抓得到，所以不重試
     small=$(create iPhone-SE-3rd-generation)
     boot "$small"
     run "$small" testHome warmup || true
-    for _ in 1 2 3; do
+    for _ in {1..10}; do
       xcrun simctl uninstall "$small" $id
       xcrun simctl install "$small" "$app"
       seed "$small" "$many"
       steady "$small" testNoticeDenied
     done
     steady "$small" testNoticeDeniedAgain
-    steady "$small" testTyping
     ;;
   midnight)
     # 每晚通知要等到半夜才看得到，所以把這台 Mac 換到正好是晚上 11 點多的時區，
