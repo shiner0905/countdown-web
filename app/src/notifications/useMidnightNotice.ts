@@ -55,7 +55,8 @@ export function useMidnightNotice({ ready, events, settings, today, setEnabled }
     blocked,
     toggle: async (next: boolean) => {
       waiting.current = next;
-      const allowed = next && (await askToNotify());
+      // iPhone 偶爾會回錯誤而不是「不允許」。當成還沒允許，開關彈回去時才有說明
+      const allowed = next && (await askToNotify().catch(() => false));
       waiting.current = next && !allowed;
       setBlocked(waiting.current);
       setEnabled(allowed);

@@ -172,6 +172,15 @@ describe('總開關', () => {
   });
 });
 
+test('詢問時 iPhone 回錯誤，也會說明怎麼打開', async () => {
+  mock(Notifications.getPermissionsAsync).mockResolvedValue({ granted: false });
+  mock(Notifications.requestPermissionsAsync).mockRejectedValueOnce(new Error('連不到通知服務'));
+  await open([trip]);
+  await toggle('每晚 12 點通知', true);
+  expect(await screen.findByText(/請到「設定」打開/)).toBeTruthy();
+  expect(screen.getByLabelText('每晚 12 點通知').props.value).toBe(false);
+});
+
 test('詢問視窗關掉時 App 剛好回到前景，拒絕的說明也不會被蓋掉', async () => {
   const listen = jest.spyOn(AppState, 'addEventListener');
   listen.mockClear();

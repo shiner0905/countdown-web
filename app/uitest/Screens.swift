@@ -30,6 +30,30 @@ final class Screens: XCTestCase {
     button.tap()
   }
 
+  /// 像人一樣一個字一個字打。一次全部送進去的話，React Native 的欄位會漏掉第一個字後面的幾個字，
+  /// 內建的欄位不會，人也打不了那麼快。
+  func type(_ text: String, into field: XCUIElement) {
+    for character in text { field.typeText(String(character)) }
+  }
+
+  /// 打字不漏字：重開 App 打十次
+  func testTyping() {
+    let text = "泰國旅行 2027"
+    for _ in 1...10 {
+      tap("新增")
+      let name = app.textFields["名稱"]
+      XCTAssert(name.waitForExistence(timeout: 20))
+      name.tap()
+      let start = Date()
+      type(text, into: name)
+      print("檢查：打 \(text.count) 個字花 \(Date().timeIntervalSince(start)) 秒")
+      XCTAssertEqual(name.value as? String, text)
+      app.terminate()
+      app.launch()
+      XCTAssert(app.staticTexts["倒數日"].waitForExistence(timeout: 30))
+    }
+  }
+
   /// 新增、修改、關掉重開、刪除，從頭走一次
   func testAddEditDelete() {
     shoot("empty", wait: 20) // 等測試廣告載入
@@ -40,7 +64,7 @@ final class Screens: XCTestCase {
     shoot("form-keyboard")
     XCTAssertFalse(app.buttons["儲存"].firstMatch.isEnabled, "名稱空白時不能存")
     name.tap()
-    name.typeText("泰國旅行 2027")
+    type("泰國旅行 2027", into: name)
     XCTAssertEqual(name.value as? String, "泰國旅行 2027")
 
     // 翻到 2027 年 2 月，選 2 號
@@ -149,7 +173,7 @@ final class Screens: XCTestCase {
     shoot("before-midnight")
     XCUIDevice.shared.press(.home)
     let midnight = Calendar.current.startOfDay(for: Date().addingTimeInterval(86400))
-    print("通知檢查：現在 \(Date())，時區 \(TimeZone.current.identifier)，等到 \(midnight)")
+    print("檢查：現在 \(Date())，時區 \(TimeZone.current.identifier)，等到 \(midnight)")
     XCTAssertLessThan(midnight.timeIntervalSinceNow, 600, "時鐘沒有調好")
     // 橫幅只停幾秒，所以時間一到就連拍
     Thread.sleep(until: midnight.addingTimeInterval(1))
@@ -161,7 +185,7 @@ final class Screens: XCTestCase {
     let notice = springboard.descendants(matching: .any)
       .matching(NSPredicate(format: "label CONTAINS %@", "全家去旅行：還有")).firstMatch
     XCTAssert(notice.waitForExistence(timeout: 20), "通知沒有出現")
-    print("通知檢查：\(notice.label)")
+    print("檢查：\(notice.label)")
   }
 
   /// 已經放好資料的主畫面：上半和捲到最下面

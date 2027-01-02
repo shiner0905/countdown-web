@@ -28,13 +28,15 @@ run() {
     -project "$uitest/build/Screens.xcodeproj" -scheme Screens \
     -destination "id=$1" -derivedDataPath "$uitest/build/data" \
     -only-testing:"Screens/Screens/$2" > "$out/log.txt" 2>&1 \
-    || { grep '通知檢查' "$out/log.txt" || true; grep -E 'error|failed|XCTAssert' "$out/log.txt" | head -30 || true; tail -60 "$out/log.txt"; return 1; }
-  grep '通知檢查' "$out/log.txt" || true
+    || { grep '檢查：' "$out/log.txt" || true; grep -E 'error|failed|XCTAssert' "$out/log.txt" | head -30 || true; tail -60 "$out/log.txt"; return 1; }
+  grep '檢查：' "$out/log.txt" || true
   echo "$2 ${3:-} 通過"
 }
 
-# 剛開機的模擬器很慢，偶爾會逾時，所以失敗時再試一次
-twice() { run "$@" || { echo '再試一次'; run "$@"; }; }
+# 模擬器有時慢到逾時，只有這種失敗才再試一次。App 的行為不對就直接算失敗。
+steady() {
+  run "$@" || { grep -qi 'timed out' "$out/log.txt" && echo '模擬器逾時，再試一次' && run "$@"; }
+}
 
 boot() {
   xcrun simctl boot "$1"
@@ -72,28 +74,33 @@ case $3 in
     boot "$large"
     xcrun simctl ui "$large" appearance "$mode"
     run "$large" testHome warmup || true
-    run "$large" testAddEditDelete || { echo '再試一次'; seed "$large" '[]'; run "$large" testAddEditDelete; }
+    run "$large" testAddEditDelete || {
+      grep -qi 'timed out' "$out/log.txt" || exit 1
+      echo '模擬器逾時，再試一次'
+      seed "$large" '[]'
+      run "$large" testAddEditDelete
+    }
     seed "$large" "$list"
-    twice "$large" testHome list
-    twice "$large" testPinAndNotice
+    steady "$large" testHome list
+    steady "$large" testPinAndNotice
     seed "$large" "$long"
-    twice "$large" testHome today
+    steady "$large" testHome today
     ;;
   sizes) # 一般寬度（393pt）和最窄的 iPhone（375pt），再把系統文字放大
     medium=$(create iPhone-16)
     boot "$medium"
     seed "$medium" '[["爸媽結婚紀念日",365,false]]'
-    twice "$medium" testHome medium
+    steady "$medium" testHome medium
     seed "$medium" '[["小學畢業",1638,false]]'
-    twice "$medium" testHome medium-4digits
+    steady "$medium" testHome medium-4digits
     xcrun simctl shutdown "$medium"
     small=$(create iPhone-SE-3rd-generation)
     boot "$small"
     seed "$small" "$many"
-    twice "$small" testHome small
+    steady "$small" testHome small
     xcrun simctl ui "$small" content_size accessibility-medium
     seed "$small" "$list"
-    twice "$small" testHome small-bigtext
+    steady "$small" testHome small-bigtext
     ;;
   denied) # 不允許通知：重裝三次從頭拒絕，再重開五次。偶爾才出現的問題要重複才抓得到，所以不重試
     small=$(create iPhone-SE-3rd-generation)
@@ -103,9 +110,10 @@ case $3 in
       xcrun simctl uninstall "$small" $id
       xcrun simctl install "$small" "$app"
       seed "$small" "$many"
-      run "$small" testNoticeDenied
+      steady "$small" testNoticeDenied
     done
-    run "$small" testNoticeDeniedAgain
+    steady "$small" testNoticeDeniedAgain
+    steady "$small" testTyping
     ;;
   midnight)
     # 每晚通知要等到半夜才看得到，所以把這台 Mac 換到正好是晚上 11 點多的時區，
