@@ -1,5 +1,7 @@
 import mobileAds, { AdsConsent, MaxAdContentRating } from 'react-native-google-mobile-ads';
 
+import { trace } from '../trace';
+
 let started: Promise<boolean> | null = null;
 
 /**
@@ -25,11 +27,14 @@ export function startAds(): Promise<boolean> {
 }
 
 async function prepare(): Promise<boolean> {
+  if (trace.mode === 'noads') return false;
+  console.error('診斷：廣告開始');
   // 問不到時不算失敗，上次的答案可能還有效
   await AdsConsent.gatherConsent().catch(() => {});
   const { canRequestAds } = await AdsConsent.getConsentInfo();
   if (!canRequestAds) return false;
   await mobileAds().setRequestConfiguration({ maxAdContentRating: MaxAdContentRating.G });
   await mobileAds().initialize();
+  console.error('診斷：廣告好了');
   return true;
 }

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { loadMode } from './src/trace';
 import { ActivityIndicator, Pressable, SectionList, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +17,9 @@ import { useEvents } from './src/ui/useEvents';
 import { useToday } from './src/ui/useToday';
 
 export default function App() {
+  const [go, setGo] = useState(false);
+  useEffect(() => void loadMode().then(() => setGo(true)), []);
+  if (!go) return null;
   return (
     <SafeAreaProvider>
       <StatusBar style="auto" />

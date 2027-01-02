@@ -3,6 +3,7 @@ import { AppState, StyleSheet, View } from 'react-native';
 import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/colors';
+import { trace } from '../trace';
 import { startAds } from './ads';
 import { BANNER_UNIT_ID } from './settings';
 
@@ -37,7 +38,7 @@ export function BannerSlot({ onShownChange }: { onShownChange: (shown: boolean) 
     return () => onShownChange(false);
   }, [loaded, onShownChange]);
 
-  if (!ready) return null;
+  if (!ready || trace.mode === 'noslot') return null;
   return (
     <View
       style={
